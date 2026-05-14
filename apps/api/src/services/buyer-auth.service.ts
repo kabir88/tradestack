@@ -1,0 +1,114 @@
+import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
+import { supabase } from '../lib/supabase';
+import type { AppError } from '../middleware/error';
+
+function appError(message: string, statusCode: number, code: string): AppError {
+  const err = new Error(message) as AppError;
+  err.statusCode = statusCode;
+  err.code = code;
+  return err;
+}
+
+interface OtpEntry {
+  otp: string;
+  expiresAt: number;
+  tenantId: string;
+}
+
+const otpStore = new Map<string, OtpEntry>();
+const OTP_TTL_MS = 5 * 60 * 1000;
+
+function normalisePhone(phone: string): string {
+  return phone.replace(/\D/g, '').replace(/^0/, '234');
+}
+
+export const buyerAuthService = {
+  async requestOtp(tenantSlug: string, rawPhone: string) {
+    const { data: tenant } = await supabase
+      .from('tenant')
+      .select('id, name, slug')
+      .eq('slug', tenantSlug)
+      .maybeSingle();
+
+    if (!tenant) throw appError('Store not found', 404, 'NOT_FOUND');
+
+    const phone = normalisePhone(rawPhone);
+    if (phone.length < 10) throw appError('Invalid phone number', 422, 'VALIDATION_ERROR');
+
+    const otp = String(crypto.randomInt(100000, 999999));
+    const key = `${(tenant as { id: string }).id}:${phone}`;
+    otpStore.set(key, { otp, expiresAt: Date.now() + OTP_TTL_MS, tenantId: (tenant as { id: string }).id });
+
+    const isDev = process.env['NODE_ENV'] !== 'production';
+    return { sent: true, phone, ...(isDev ? { devOtp: otp } : {}) };
+  },
+
+  async verifyOtp(tenantSlug: string, rawPhone: string, submittedOtp: string) {
+    const { data: tenant } = await supabase
+      .from('tenant')
+      .select('id, name, slug')
+      .eq('slug', tenantSlug)
+      .maybeSingle();
+
+    if (!tenant) throw appError('Store not found', 404, 'NOT_FOUND');
+
+    const t = tenant as { id: string; name: string; slug: string };
+    const phone = normalisePhone(rawPhone);
+    const key = `${t.id}:${phone}`;
+    const entry = otpStore.get(key);
+
+    if (!entry || entry.otp !== submittedOtp || Date.now() > entry.expiresAt) {
+      throw appError('Invalid or expired verification code', 401, 'OTP_INVALID');
+    }
+
+    otpStore.delete(key);
+
+    // Find existing buyer or create a new one
+    let buyer: { id: string; name: string; whatsappNumber: string } | null = null;
+
+    const { data: existing } = await supabase
+      .from('buyer')
+      .select('id, name, whatsappNumber')
+      .eq('tenantId', t.id)
+      .eq('whatsappNumber', phone)
+      .maybeSingle();
+
+    if (existing) {
+      buyer = existing as { id: string; name: string; whatsappNumber: string };
+    } else {
+      const { data: created, error } = await supabase
+        .from('buyer')
+        .insert({ tenantId: t.id, whatsappNumber: phone, name: phone, updatedAt: new Date().toISOString() })
+        .select('id, name, whatsappNumber')
+        .single();
+      if (error || !created) throw appError('Failed to identify buyer', 500, 'INTERNAL_ERROR');
+      buyer = created as { id: string; name: string; whatsappNumber: string };
+    }
+
+    if (!buyer) throw appError('Failed to identify buyer', 500, 'INTERNAL_ERROR');
+
+    const b = buyer;
+
+    const secret = process.env['JWT_SECRET'];
+    if (!secret) throw new Error('JWT_SECRET is not configured');
+
+    const token = jwt.sign(
+      { sub: b.id, type: 'BUYER', tenantId: t.id, whatsappNumber: phone },
+      secret,
+      { expiresIn: '30d' },
+    );
+
+    return {
+      token,
+      buyer: {
+        id: b.id,
+        name: b.name,
+        whatsappNumber: b.whatsappNumber,
+        tenantId: t.id,
+        tenantSlug: t.slug,
+        tenantName: t.name,
+      },
+    };
+  },
+};

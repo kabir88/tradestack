@@ -1,0 +1,24 @@
+{
+  "name": "@kicksvault/db",
+  "version": "0.0.1",
+  "private": true,
+  "main": "./client.ts",
+  "types": "./client.ts",
+  "scripts": {
+    "migrate": "prisma migrate dev --schema=./schema.prisma",
+    "migrate:deploy": "prisma migrate deploy --schema=./schema.prisma",
+    "seed": "ts-node seed/index.ts",
+    "studio": "prisma studio --schema=./schema.prisma",
+    "generate": "prisma generate --schema=./schema.prisma",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "prisma": "^6.19.3",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.3.0"
+  }
+}

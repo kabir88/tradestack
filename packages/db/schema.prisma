@@ -1,0 +1,409 @@
+// packages/db/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+// ─── PLATFORM ────────────────────────────────────────────
+
+model Tenant {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  plan        Plan     @default(FREE)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users          User[]
+  pairs          Pair[]
+  buyers         Buyer[]
+  sources        Source[]
+  orders         Order[]
+  priceSnapshots PriceSnapshot[]
+
+  @@map("tenant")
+}
+
+model User {
+  id          String     @id @default(uuid())
+  tenantId    String
+  email       String
+  name        String
+  role        UserRole   @default(STAFF)
+  permissions String[]   @default([])
+  isActive    Boolean    @default(true)
+  lastLoginAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  conditionLogs ConditionLog[]
+
+  @@unique([tenantId, email])
+  @@map("user")
+}
+
+// ─── PRODUCT CATALOGUE (shared across tenants, read-only) ─
+
+model Brand {
+  id     String @id @default(uuid())
+  name   String @unique
+  slug   String @unique
+
+  models Model[]
+
+  @@map("brand")
+}
+
+model Model {
+  id         String  @id @default(uuid())
+  brandId    String
+  name       String
+  silhouette String
+  skuBase    String
+  isActive   Boolean @default(true)
+
+  brand     Brand      @relation(fields: [brandId], references: [id])
+  colorways Colorway[]
+
+  @@unique([brandId, name])
+  @@map("model")
+}
+
+model Colorway {
+  id           String            @id @default(uuid())
+  modelId      String
+  name         String
+  officialSku  String            @unique
+  releaseYear  String
+  category     ColorwayCategory  @default(GENERAL_RELEASE)
+  isActive     Boolean           @default(true)
+
+  model          Model           @relation(fields: [modelId], references: [id])
+  pairs          Pair[]
+  priceSnapshots PriceSnapshot[]
+  wishlists      WishlistItem[]
+
+  @@map("colorway")
+}
+
+// ─── INVENTORY ───────────────────────────────────────────
+
+model Pair {
+  id          String @id @default(uuid())
+  tenantId    String
+  colorwayId  String
+  sourceId    String
+
+  internalRef    String
+  sizeUs         Decimal  @db.Decimal(4, 1)
+  sizeUk         Decimal? @db.Decimal(4, 1)
+  sizeEu         Decimal? @db.Decimal(4, 1)
+
+  conditionGrade String
+  conditionScore Int
+  boxIncluded    Boolean  @default(true)
+  extraLaces     Boolean  @default(true)
+  conditionNotes String?
+
+  costPrice    Decimal @db.Decimal(12, 2)
+  askingPrice  Decimal @db.Decimal(12, 2)
+
+  status          PairStatus @default(AVAILABLE)
+  isAuthenticated Boolean    @default(false)
+
+  acquiredAt DateTime @default(now())
+  daysHeld   Int      @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant        Tenant           @relation(fields: [tenantId], references: [id])
+  colorway      Colorway         @relation(fields: [colorwayId], references: [id])
+  source        Source           @relation(fields: [sourceId], references: [id])
+  photos        Photo[]
+  conditionLogs ConditionLog[]
+  sale          Sale?
+  orderItem     OrderItem?
+  certificate   AuthCertificate?
+
+  @@index([tenantId, status])
+  @@index([tenantId, colorwayId])
+  @@index([tenantId, internalRef])
+  @@map("pair")
+}
+
+model Photo {
+  id           String     @id @default(uuid())
+  pairId       String
+  angle        PhotoAngle
+  url          String
+  thumbnailUrl String?
+  isAuthPhoto  Boolean    @default(false)
+  sortOrder    Int        @default(0)
+  uploadedAt   DateTime   @default(now())
+
+  pair Pair @relation(fields: [pairId], references: [id], onDelete: Cascade)
+
+  @@map("photo")
+}
+
+model ConditionLog {
+  id         String   @id @default(uuid())
+  pairId     String
+  gradedById String
+  grade      String
+  score      Int
+  notes      String?
+  loggedAt   DateTime @default(now())
+
+  pair      Pair @relation(fields: [pairId], references: [id], onDelete: Cascade)
+  gradedBy  User @relation(fields: [gradedById], references: [id])
+
+  @@map("condition_log")
+}
+
+// ─── SOURCING ─────────────────────────────────────────────
+
+model Source {
+  id                 String     @id @default(uuid())
+  tenantId           String
+  name               String
+  type               SourceType
+  contactInfo        String?
+  notes              String?
+  reliabilityScore   Decimal    @default(1.0) @db.Decimal(3, 2)
+  totalPairsReceived Int        @default(0)
+  authenticFailures  Int        @default(0)
+  isActive           Boolean    @default(true)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  pairs  Pair[]
+
+  @@map("source")
+}
+
+// ─── BUYERS ───────────────────────────────────────────────
+
+model Buyer {
+  id              String    @id @default(uuid())
+  tenantId        String
+  name            String
+  whatsappNumber  String
+  email           String?
+  instagramHandle String?
+  businessName    String?
+  city            String?
+  tier            BuyerTier @default(STANDARD)
+  creditLimit     Decimal   @default(0) @db.Decimal(12, 2)
+  currentBalance  Decimal   @default(0) @db.Decimal(12, 2)
+  totalPurchases  Decimal   @default(0) @db.Decimal(12, 2)
+  notes           String?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  orders        Order[]
+  wishlistItems WishlistItem[]
+
+  @@unique([tenantId, whatsappNumber])
+  @@map("buyer")
+}
+
+model WishlistItem {
+  id         String   @id @default(uuid())
+  buyerId    String
+  colorwayId String
+  sizeUs     Decimal  @db.Decimal(4, 1)
+  maxPrice   Decimal? @db.Decimal(12, 2)
+  isActive   Boolean  @default(true)
+  addedAt    DateTime @default(now())
+
+  buyer    Buyer    @relation(fields: [buyerId], references: [id])
+  colorway Colorway @relation(fields: [colorwayId], references: [id])
+
+  @@unique([buyerId, colorwayId, sizeUs])
+  @@map("wishlist_item")
+}
+
+// ─── ORDERS ───────────────────────────────────────────────
+
+model Order {
+  id              String       @id @default(uuid())
+  tenantId        String
+  buyerId         String
+  status          OrderStatus  @default(PENDING)
+  channel         OrderChannel @default(WHATSAPP)
+  totalAmount     Decimal      @db.Decimal(12, 2)
+  amountPaid      Decimal      @default(0) @db.Decimal(12, 2)
+  paymentRef      String?
+  notes           String?
+  deliveryAddress String?
+  placedAt        DateTime     @default(now())
+  confirmedAt     DateTime?
+  paidAt          DateTime?
+  dispatchedAt    DateTime?
+  deliveredAt     DateTime?
+  updatedAt       DateTime     @updatedAt
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id])
+  buyer  Buyer       @relation(fields: [buyerId], references: [id])
+  items  OrderItem[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, buyerId])
+  @@map("order")
+}
+
+model OrderItem {
+  id      String  @id @default(uuid())
+  orderId String
+  pairId  String  @unique
+  price   Decimal @db.Decimal(12, 2)
+
+  order Order  @relation(fields: [orderId], references: [id])
+  pair  Pair   @relation(fields: [pairId], references: [id])
+  sale  Sale?
+
+  @@map("order_item")
+}
+
+// ─── SALES ────────────────────────────────────────────────
+
+model Sale {
+  id                String   @id @default(uuid())
+  pairId            String   @unique
+  orderItemId       String   @unique
+  salePrice         Decimal  @db.Decimal(12, 2)
+  marketPriceAtSale Decimal? @db.Decimal(12, 2)
+  costPrice         Decimal  @db.Decimal(12, 2)
+  grossProfit       Decimal  @db.Decimal(12, 2)
+  channel           String
+  soldAt            DateTime @default(now())
+
+  pair      Pair      @relation(fields: [pairId], references: [id])
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id])
+
+  @@map("sale")
+}
+
+// ─── PRICING ──────────────────────────────────────────────
+
+model PriceSnapshot {
+  id          String   @id @default(uuid())
+  tenantId    String
+  colorwayId  String
+  sizeUs      Decimal  @db.Decimal(4, 1)
+  stockxPrice Decimal? @db.Decimal(12, 2)
+  goatPrice   Decimal? @db.Decimal(12, 2)
+  usdToNgn    Decimal  @db.Decimal(10, 2)
+  snapshotAt  DateTime @default(now())
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  colorway Colorway @relation(fields: [colorwayId], references: [id])
+
+  @@index([tenantId, colorwayId, sizeUs, snapshotAt])
+  @@map("price_snapshot")
+}
+
+// ─── AUTHENTICATION CERTIFICATES ─────────────────────────
+
+model AuthCertificate {
+  id             String    @id @default(uuid())
+  pairId         String    @unique
+  certificateUrl String
+  shareToken     String    @unique @default(uuid())
+  checklist      Json
+  issuedAt       DateTime  @default(now())
+  expiresAt      DateTime?
+
+  pair Pair @relation(fields: [pairId], references: [id])
+
+  @@map("auth_certificate")
+}
+
+// ─── ENUMS ────────────────────────────────────────────────
+
+enum Plan {
+  FREE
+  GROWTH
+  PRO
+  ENTERPRISE
+}
+
+enum UserRole {
+  PLATFORM_ADMIN
+  WHOLESALER
+  STAFF
+}
+
+enum ColorwayCategory {
+  GENERAL_RELEASE
+  LIMITED_RELEASE
+  COLLABORATION
+  RETRO
+}
+
+enum PairStatus {
+  AVAILABLE
+  RESERVED
+  CONSIGNED
+  SOLD
+  RETURNED
+}
+
+enum PhotoAngle {
+  BOX_LABEL
+  TONGUE_TAG
+  OUTSOLE
+  MIDSOLE_PROFILE
+  TOE_BOX
+  HEEL
+  LACE_TAG
+  UV_INSOLE
+  OVERVIEW_LEFT
+  OVERVIEW_RIGHT
+  DETAIL
+}
+
+enum SourceType {
+  IMPORTER
+  OVERSEAS_CONTACT
+  LOCAL_RESELLER
+  AUCTION_LOT
+  DIRECT_BRAND
+  OTHER
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PAID
+  DISPATCHED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum OrderChannel {
+  WHATSAPP
+  PORTAL
+  INSTAGRAM
+  PHYSICAL
+}
+
+enum BuyerTier {
+  STANDARD
+  VIP
+  WHOLESALE
+}
