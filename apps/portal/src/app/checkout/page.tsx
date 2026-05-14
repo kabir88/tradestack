@@ -1,8 +1,6 @@
 'use client';
 
-export const dynamic = 'force-dynamic';
-
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { MdArrowBack } from 'react-icons/md';
@@ -36,7 +34,7 @@ interface OrderResult {
   paymentUrl?: string;
 }
 
-export default function CheckoutPage() {
+function CheckoutContent() {
   const searchParams = useSearchParams();
   const tenantSlug = searchParams.get('tenant') ?? '';
   const { items, total, count, clear } = useCart();
@@ -210,5 +208,13 @@ export default function CheckoutPage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+      <CheckoutContent />
+    </Suspense>
   );
 }

@@ -1,8 +1,6 @@
 'use client';
 
-export const dynamic = 'force-dynamic';
-
-import { use, useState, useEffect } from 'react';
+import { Suspense, use, useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { MdVerified, MdShield, MdChevronLeft, MdChevronRight } from 'react-icons/md';
@@ -21,7 +19,7 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-export default function PairDetailPage({ params }: PageProps) {
+function PairDetailContent({ params }: PageProps) {
   const { id } = use(params);
   const searchParams = useSearchParams();
   const tenantSlug = searchParams.get('tenant') ?? '';
@@ -227,5 +225,13 @@ export default function PairDetailPage({ params }: PageProps) {
         </button>
       </div>
     </div>
+  );
+}
+
+export default function PairDetailPage({ params }: PageProps) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+      <PairDetailContent params={params} />
+    </Suspense>
   );
 }
