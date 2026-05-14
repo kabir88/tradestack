@@ -17,9 +17,6 @@ importers:
 
   apps/api:
     dependencies:
-      '@kicksvault/db':
-        specifier: workspace:*
-        version: link:../../packages/db
       '@kicksvault/types':
         specifier: workspace:*
         version: link:../../packages/types
