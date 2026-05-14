@@ -10,14 +10,7 @@ function appError(message: string, statusCode: number, code: string): AppError {
   return err;
 }
 
-interface OtpEntry {
-  otp: string;
-  expiresAt: number;
-  tenantId: string;
-}
-
-const otpStore = new Map<string, OtpEntry>();
-const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_TTL_SECONDS = 5 * 60;
 
 function normalisePhone(phone: string): string {
   return phone.replace(/\D/g, '').replace(/^0/, '234');
@@ -38,7 +31,14 @@ export const buyerAuthService = {
 
     const otp = String(crypto.randomInt(100000, 999999));
     const key = `${(tenant as { id: string }).id}:${phone}`;
-    otpStore.set(key, { otp, expiresAt: Date.now() + OTP_TTL_MS, tenantId: (tenant as { id: string }).id });
+    const expiresAt = new Date(Date.now() + OTP_TTL_SECONDS * 1000).toISOString();
+
+    // Upsert into DB so the OTP is durable across serverless instances
+    const { error } = await supabase
+      .from('otp_code')
+      .upsert({ key, otp, expires_at: expiresAt, tenant_id: (tenant as { id: string }).id });
+
+    if (error) throw appError('Failed to generate verification code', 500, 'INTERNAL_ERROR');
 
     const isDev = process.env['NODE_ENV'] !== 'production';
     return { sent: true, phone, ...(isDev ? { devOtp: otp } : {}) };
@@ -56,13 +56,20 @@ export const buyerAuthService = {
     const t = tenant as { id: string; name: string; slug: string };
     const phone = normalisePhone(rawPhone);
     const key = `${t.id}:${phone}`;
-    const entry = otpStore.get(key);
 
-    if (!entry || entry.otp !== submittedOtp || Date.now() > entry.expiresAt) {
+    const { data: entry } = await supabase
+      .from('otp_code')
+      .select('otp, expires_at')
+      .eq('key', key)
+      .maybeSingle();
+
+    const expired = !entry || new Date(entry.expires_at as string) < new Date();
+    if (expired || (entry as { otp: string } | null)?.otp !== submittedOtp) {
       throw appError('Invalid or expired verification code', 401, 'OTP_INVALID');
     }
 
-    otpStore.delete(key);
+    // Delete after successful verification (single-use)
+    await supabase.from('otp_code').delete().eq('key', key);
 
     // Find existing buyer or create a new one
     let buyer: { id: string; name: string; whatsappNumber: string } | null = null;

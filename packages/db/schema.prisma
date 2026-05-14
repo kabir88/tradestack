@@ -332,6 +332,17 @@ model AuthCertificate {
   @@map("auth_certificate")
 }
 
+model OtpCode {
+  key       String   @id
+  otp       String
+  expiresAt DateTime
+  tenantId  String
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("otp_code")
+}
+
 // ─── ENUMS ────────────────────────────────────────────────
 
 enum Plan {
