@@ -1,4 +1,4 @@
-import { supabase, createAnonClient } from '../lib/supabase';
+import { supabase, createAnonClient, adminAuth } from '../lib/supabase';
 import type { AppError } from '../middleware/error';
 
 function appError(message: string, statusCode: number, code: string): AppError {
@@ -7,6 +7,8 @@ function appError(message: string, statusCode: number, code: string): AppError {
   err.code = code;
   return err;
 }
+
+type SignInResult = { data: { session: { access_token: string } | null; user: { id: string } }; error: unknown };
 
 export const authService = {
   async registerTenant(data: {
@@ -23,7 +25,7 @@ export const authService = {
     const { data: existing } = await supabase.from('tenant').select('id').eq('slug', data.slug).maybeSingle();
     if (existing) throw appError('This business URL is already taken', 409, 'SLUG_TAKEN');
 
-    const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+    const { data: authData, error: authError } = await adminAuth.admin.createUser({
       email: data.email,
       password: data.password,
       email_confirm: true,
@@ -43,16 +45,17 @@ export const authService = {
 
     if (rpcError) {
       // Clean up the auth user on DB failure
-      await supabase.auth.admin.deleteUser(authData.user.id);
+      await adminAuth.admin.deleteUser(authData.user.id);
       throw appError('Failed to create account', 500, 'INTERNAL_ERROR');
     }
 
     const tenant = tenantData as { id: string; slug: string; name: string };
 
-    const { data: session, error: sessionError } = await createAnonClient().auth.signInWithPassword({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: session, error: sessionError } = await (createAnonClient().auth as any).signInWithPassword({
       email: data.email,
       password: data.password,
-    });
+    }) as SignInResult;
 
     if (sessionError || !session.session) {
       throw appError('Account created but login failed', 500, 'INTERNAL_ERROR');
@@ -74,7 +77,8 @@ export const authService = {
   },
 
   async login(email: string, password: string) {
-    const { data, error } = await createAnonClient().auth.signInWithPassword({ email, password });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (createAnonClient().auth as any).signInWithPassword({ email, password }) as SignInResult;
 
     if (error || !data.session) {
       throw appError('Invalid email or password', 401, 'UNAUTHORIZED');
@@ -120,7 +124,7 @@ export const authService = {
 
     if (existing) throw appError('A user with this email already exists in your account', 409, 'EMAIL_TAKEN');
 
-    const { data: authData, error } = await supabase.auth.admin.inviteUserByEmail(data.email);
+    const { data: authData, error } = await adminAuth.admin.inviteUserByEmail(data.email);
     if (error || !authData.user) throw appError(error?.message ?? 'Failed to send invitation', 422, 'VALIDATION_ERROR');
 
     const { data: newUser, error: insertError } = await supabase

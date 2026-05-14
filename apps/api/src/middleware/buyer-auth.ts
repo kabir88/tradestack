@@ -1,4 +1,4 @@
-import type { Request, Response, NextFunction } from 'express';
+import type { Request, Response as ExpressResponse, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
 interface BuyerJwtClaims {
@@ -8,7 +8,7 @@ interface BuyerJwtClaims {
   whatsappNumber: string;
 }
 
-export function buyerAuthMiddleware(req: Request, res: Response, next: NextFunction): void {
+export function buyerAuthMiddleware(req: Request, res: ExpressResponse, next: NextFunction): void {
   const authHeader = req.headers['authorization'];
 
   if (!authHeader?.startsWith('Bearer ')) {

@@ -106,7 +106,8 @@ export const pairService = {
 
     if (filters.status) query = query.eq('status', filters.status);
     if (filters.colorwayId) query = query.eq('colorwayId', filters.colorwayId);
-    else if (colorwayIdFilter) query = query.in('colorwayId', colorwayIdFilter);
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    else if (colorwayIdFilter) query = query.in('colorwayId', colorwayIdFilter!);
     if (filters.conditionGrade) query = query.eq('conditionGrade', filters.conditionGrade);
     if (filters.sizeUs) query = query.eq('sizeUs', filters.sizeUs);
 

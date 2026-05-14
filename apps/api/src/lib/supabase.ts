@@ -27,3 +27,20 @@ export function createAnonClient() {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
+
+// Typed escape hatch for admin auth operations (only available with service-role key).
+// supabase.auth.admin is not surfaced on SupabaseAuthClient in all versions of @supabase/supabase-js.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const adminAuth = (supabase as any).auth as {
+  admin: {
+    createUser(attrs: { email: string; password?: string; email_confirm?: boolean }): Promise<{
+      data: { user: { id: string } | null };
+      error: { message: string } | null;
+    }>;
+    deleteUser(uid: string): Promise<{ data: object; error: { message: string } | null }>;
+    inviteUserByEmail(email: string): Promise<{
+      data: { user: { id: string } | null };
+      error: { message: string } | null;
+    }>;
+  };
+};
