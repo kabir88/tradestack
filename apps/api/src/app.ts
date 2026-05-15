@@ -13,6 +13,9 @@ import catalogueRouter from './routes/catalogue';
 import ordersRouter from './routes/orders';
 import buyersRouter from './routes/buyers';
 import paymentsRouter from './routes/payments';
+import analyticsRouter from './routes/analytics';
+import pricingRouter from './routes/pricing';
+import certificatesRouter from './routes/certificates';
 
 const app: Express = express();
 
@@ -38,6 +41,9 @@ app.use('/v1/catalog', catalogRouter);
 app.use('/v1/catalogue', catalogueRouter);
 app.use('/v1/orders', ordersRouter);
 app.use('/v1/buyers', buyersRouter);
+app.use('/v1/analytics', analyticsRouter);
+app.use('/v1/pricing', pricingRouter);
+app.use('/v1/certificates', certificatesRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, error: 'Not found', code: 'NOT_FOUND' });

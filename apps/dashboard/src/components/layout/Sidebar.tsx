@@ -3,56 +3,102 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  MdInventory,
-  MdPeople,
-  MdReceipt,
-  MdBarChart,
-  MdSettings,
-} from 'react-icons/md';
+  IconBox,
+  IconReceipt,
+  IconUsers,
+  IconChartBar,
+  IconSettings,
+} from '@tabler/icons-react';
+import { getUser } from '@/lib/auth';
 
 const NAV = [
-  { href: '/inventory', label: 'Inventory', icon: MdInventory },
-  { href: '/orders', label: 'Orders', icon: MdReceipt },
-  { href: '/buyers', label: 'Buyers', icon: MdPeople },
-  { href: '/analytics', label: 'Analytics', icon: MdBarChart },
-  { href: '/settings', label: 'Settings', icon: MdSettings },
+  { href: '/inventory', label: 'Inventory', icon: IconBox },
+  { href: '/orders', label: 'Orders', icon: IconReceipt },
+  { href: '/buyers', label: 'Buyers', icon: IconUsers },
+  { href: '/analytics', label: 'Analytics', icon: IconChartBar },
+  { href: '/settings', label: 'Settings', icon: IconSettings },
 ];
+
+function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .slice(0, 2)
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase();
+}
 
 export function Sidebar() {
   const pathname = usePathname();
+  const user = getUser();
 
   return (
-    <aside className="w-60 shrink-0 bg-brand-950 flex flex-col min-h-screen">
-      <div className="flex items-center gap-2.5 px-5 h-16 border-b border-white/10">
-        <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center">
-          <span className="text-white text-xs font-bold">KV</span>
+    <>
+      {/* Desktop sidebar */}
+      <aside className="hidden md:flex w-[220px] shrink-0 bg-[#1A1A1A] flex-col min-h-screen">
+        {/* Logo */}
+        <div className="flex items-center gap-2.5 px-5 h-14 border-b border-white/10">
+          <div className="w-8 h-8 rounded-lg bg-[#D97706] flex items-center justify-center shrink-0">
+            <span className="text-white text-base">👟</span>
+          </div>
+          <span className="text-white font-semibold text-sm tracking-wide">KicksVault</span>
         </div>
-        <span className="text-white font-semibold text-sm tracking-wide">KicksVault</span>
-      </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-0.5">
+        {/* Nav */}
+        <nav className="flex-1 px-3 py-4 space-y-0.5">
+          {NAV.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href || pathname.startsWith(`${href}/`);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  active
+                    ? 'bg-[#D97706] text-white'
+                    : 'text-white/50 hover:text-white/85 hover:bg-white/5'
+                }`}
+              >
+                <Icon size={18} className="shrink-0" />
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* User section */}
+        {user && (
+          <div className="px-3 py-4 border-t border-white/10">
+            <div className="flex items-center gap-3 px-2">
+              <div className="w-8 h-8 rounded-full bg-[#D97706] flex items-center justify-center shrink-0">
+                <span className="text-white text-xs font-bold">{getInitials(user.name)}</span>
+              </div>
+              <div className="min-w-0">
+                <p className="text-white text-sm font-medium truncate leading-tight">{user.name}</p>
+                <p className="text-white/40 text-xs truncate leading-tight">{user.tenantName}</p>
+              </div>
+            </div>
+          </div>
+        )}
+      </aside>
+
+      {/* Mobile bottom nav */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 flex items-center justify-around h-14">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
               key={href}
               href={href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                active
-                  ? 'bg-brand-700 text-white'
-                  : 'text-brand-200 hover:bg-white/5 hover:text-white'
+              className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium transition-colors ${
+                active ? 'text-[#D97706]' : 'text-gray-400'
               }`}
             >
-              <Icon className="text-lg shrink-0" />
+              <Icon size={20} className="shrink-0" />
               {label}
             </Link>
           );
         })}
       </nav>
-
-      <div className="px-3 py-4 border-t border-white/10">
-        <p className="text-brand-400 text-xs px-3">v0.1.0</p>
-      </div>
-    </aside>
+    </>
   );
 }

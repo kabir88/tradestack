@@ -175,6 +175,113 @@ router.get('/:id', buyerAuthMiddleware, async (req: Request, res: Response, next
   } catch (err) { next(err); }
 });
 
+// GET /v1/orders/:id — wholesaler retrieves full order detail with items
+router.get(
+  '/:id/detail',
+  authMiddleware, tenantMiddleware, requireRole('WHOLESALER', 'STAFF'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+
+      const { data: order, error } = await supabase
+        .from('order')
+        .select('*, buyer(id, name, whatsappNumber, email, city), order_item(id, askingPrice, pair(id, internalRef, sizeUs, conditionGrade, colorway(name, model(name, brand(name))), photo(url, sortOrder, isAuthPhoto)))')
+        .eq('id', id)
+        .eq('tenantId', req.tenant.id)
+        .single();
+
+      if (error || !order) {
+        res.status(404).json({ success: false, error: 'Order not found', code: 'NOT_FOUND' });
+        return;
+      }
+
+      res.json({ success: true, data: order });
+    } catch (err) { next(err); }
+  },
+);
+
+// PATCH /v1/orders/:id/dispatch — wholesaler marks dispatched
+router.patch(
+  '/:id/dispatch',
+  authMiddleware, tenantMiddleware, requireRole('WHOLESALER', 'STAFF'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+      const { trackingInfo } = req.body as { trackingInfo?: string };
+
+      const { data: order } = await supabase
+        .from('order')
+        .select('id')
+        .eq('id', id)
+        .eq('tenantId', req.tenant.id)
+        .in('status', ['CONFIRMED', 'PAID'])
+        .maybeSingle();
+
+      if (!order) {
+        res.status(404).json({ success: false, error: 'Order not found or cannot be dispatched', code: 'NOT_FOUND' });
+        return;
+      }
+
+      const { data: updated, error } = await supabase
+        .from('order')
+        .update({ status: 'DISPATCHED', trackingInfo: trackingInfo ?? null, updatedAt: new Date().toISOString() })
+        .eq('id', id)
+        .select('id, status')
+        .single();
+
+      if (error) throw error;
+      res.json({ success: true, data: updated });
+    } catch (err) { next(err); }
+  },
+);
+
+// POST /v1/orders/:id/payment-link — generate Paystack link for order
+router.post(
+  '/:id/payment-link',
+  authMiddleware, tenantMiddleware, requireRole('WHOLESALER', 'STAFF'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+
+      const { data: order } = await supabase
+        .from('order')
+        .select('id, totalAmount, paymentUrl, buyer(name, email, whatsappNumber)')
+        .eq('id', id)
+        .eq('tenantId', req.tenant.id)
+        .maybeSingle();
+
+      if (!order) {
+        res.status(404).json({ success: false, error: 'Order not found', code: 'NOT_FOUND' });
+        return;
+      }
+
+      const o = order as unknown as Record<string, unknown> & {
+        buyer: { name: string; email: string | null; whatsappNumber: string };
+      };
+
+      if (o['paymentUrl']) {
+        res.json({ success: true, data: { paymentUrl: o['paymentUrl'] } });
+        return;
+      }
+
+      const buyerEmail = o.buyer.email ?? `${o.buyer.whatsappNumber}@buyer.kicksvault.com`;
+      const payment = await initializeTransaction({
+        email: buyerEmail,
+        amountKobo: Math.round(parseFloat(String(o['totalAmount'])) * 100),
+        reference: id,
+        metadata: { orderId: id, tenantId: req.tenant.id },
+      });
+
+      await supabase
+        .from('order')
+        .update({ paymentRef: payment.reference, paymentUrl: payment.authorizationUrl, updatedAt: new Date().toISOString() })
+        .eq('id', id);
+
+      res.json({ success: true, data: { paymentUrl: payment.authorizationUrl } });
+    } catch (err) { next(err); }
+  },
+);
+
 // PATCH /v1/orders/:id/confirm — wholesaler confirms
 router.patch(
   '/:id/confirm',

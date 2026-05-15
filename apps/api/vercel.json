@@ -1,13 +1,5 @@
 {
   "version": 2,
-  "builds": [
-    {
-      "src": "src/app.ts",
-      "use": "@vercel/node",
-      "config": { "includeFiles": ["src/**"] }
-    }
-  ],
-  "routes": [
-    { "src": "/(.*)", "dest": "src/app.ts" }
-  ]
+  "buildCommand": "echo 'Vercel compiles api/ functions automatically'",
+  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
 }

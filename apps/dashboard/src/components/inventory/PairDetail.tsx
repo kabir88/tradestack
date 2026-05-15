@@ -1,8 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { MdArrowBack, MdShield, MdEdit, MdCheck, MdClose } from 'react-icons/md';
+import {
+  IconArrowLeft,
+  IconShield,
+  IconPencil,
+  IconCheck,
+  IconX,
+  IconCertificate,
+  IconPlus,
+  IconLoader2,
+} from '@tabler/icons-react';
 import { PhotoGallery } from './PhotoGallery';
 import { PhotoUploader } from './PhotoUploader';
 import { PairStatusBadge } from './PairStatusBadge';
@@ -12,15 +21,27 @@ import type { PairRow, PairStatus, PairPhoto } from '@/lib/types';
 
 const STATUSES: PairStatus[] = ['AVAILABLE', 'RESERVED', 'CONSIGNED', 'SOLD', 'RETURNED'];
 
+const GRADE_CONFIG: Record<string, string> = {
+  DS:   'bg-[#D1FAE5] text-[#065F46]',
+  VNDS: 'bg-[#A7F3D0] text-[#064E3B]',
+  '9/10': 'bg-[#CCFBF1] text-[#134E4A]',
+  '8/10': 'bg-[#FEF3C7] text-[#92400E]',
+  '7/10': 'bg-[#FFEDD5] text-[#9A3412]',
+};
+
 function formatNGN(amount: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(amount);
+  return new Intl.NumberFormat('en-NG', {
+    style: 'currency',
+    currency: 'NGN',
+    maximumFractionDigits: 0,
+  }).format(amount);
 }
 
-function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
+function StatRow({ label, value, highlight }: { label: string; value: React.ReactNode; highlight?: boolean }) {
   return (
-    <div className="flex justify-between py-2.5 border-b border-gray-100 last:border-0">
+    <div className={`flex justify-between items-center py-2.5 border-b border-gray-100 last:border-0 ${highlight ? 'bg-transparent' : ''}`}>
       <span className="text-sm text-gray-500">{label}</span>
-      <span className="text-sm font-medium text-gray-900 text-right">{value}</span>
+      <span className="text-sm font-medium text-right">{value}</span>
     </div>
   );
 }
@@ -31,19 +52,26 @@ export function PairDetail({ pair: initial }: { pair: PairRow }) {
   const [photos, setPhotos] = useState<PairPhoto[]>(initial.photos);
   const [showUploader, setShowUploader] = useState(false);
 
-  // Inline price edit
   const [editingPrice, setEditingPrice] = useState(false);
   const [priceInput, setPriceInput] = useState(String(pair.askingPrice));
   const [savingPrice, setSavingPrice] = useState(false);
-
-  // Status edit
   const [savingStatus, setSavingStatus] = useState(false);
+  const [generatingCert, setGeneratingCert] = useState(false);
+  const [marketPrice, setMarketPrice] = useState<number | null>(pair._computed.latestMarketPrice);
+
+  useEffect(() => {
+    if (marketPrice !== null) return;
+    api.get<{ priceNgn: number } | null>(
+      `/pricing/market-price?colorwayId=${pair.colorway.id}&sizeUs=${pair.sizeUs}`
+    )
+      .then((data) => { if (data) setMarketPrice(data.priceNgn); })
+      .catch(() => {}); // silent — market price is optional
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pair.colorway.id, pair.sizeUs]);
 
   const brand = pair.colorway.model.brand.name;
   const model = pair.colorway.model.name;
-  const margin = pair.costPrice > 0
-    ? (((pair.askingPrice - pair.costPrice) / pair.costPrice) * 100).toFixed(1)
-    : null;
+  const unrealisedProfit = marketPrice != null ? marketPrice - pair.askingPrice : pair._computed.unrealisedProfit;
 
   async function savePrice() {
     const val = parseFloat(priceInput);
@@ -79,27 +107,67 @@ export function PairDetail({ pair: initial }: { pair: PairRow }) {
     setShowUploader(false);
   }
 
+  async function generateCertificate() {
+    setGeneratingCert(true);
+    try {
+      await api.post(`/certificates/generate/${pair.id}`, {});
+      setPair((p) => ({ ...p, isAuthenticated: true }));
+      success('Certificate generated — pair marked as authenticated');
+    } catch (err) {
+      toastError(err instanceof ApiError ? err.message : 'Failed to generate certificate');
+    } finally {
+      setGeneratingCert(false);
+    }
+  }
+
+  const gradeCls = GRADE_CONFIG[pair.conditionGrade] ?? 'bg-gray-100 text-gray-600';
+
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="max-w-6xl mx-auto">
+      {/* Back */}
       <div className="mb-5">
-        <Link href="/inventory" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 transition-colors">
-          <MdArrowBack className="text-base" />
+        <Link
+          href="/inventory"
+          className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors"
+        >
+          <IconArrowLeft size={16} />
           Back to inventory
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Header row */}
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <span className="font-mono text-sm text-gray-400 bg-gray-100 px-2 py-1 rounded">
+          {pair.internalRef}
+        </span>
+        <h1 className="text-lg font-semibold text-[#111827]">
+          {brand} {model} · {pair.colorway.name}
+        </h1>
+        <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium ${gradeCls}`}>
+          {pair.conditionGrade}
+        </span>
+        <PairStatusBadge status={pair.status} />
+        {pair.isAuthenticated && (
+          <span className="inline-flex items-center gap-1 text-xs text-[#D97706] bg-amber-50 px-2 py-0.5 rounded">
+            <IconShield size={12} className="text-[#D97706]" />
+            Authenticated
+          </span>
+        )}
+      </div>
+
+      {/* Two-col layout 60/40 */}
+      <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-6">
+
         {/* Left — Photos */}
         <div className="space-y-4">
           <PhotoGallery photos={photos} />
 
-          {/* Photo upload */}
           {showUploader ? (
             <div className="bg-white border border-gray-200 rounded-xl p-4">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-sm font-medium text-gray-900">Add photos</p>
                 <button onClick={() => setShowUploader(false)} className="text-gray-400 hover:text-gray-600">
-                  <MdClose className="text-lg" />
+                  <IconX size={18} />
                 </button>
               </div>
               <PhotoUploader pairId={pair.id} onUploaded={handlePhotosUploaded} existingCount={photos.length} />
@@ -108,7 +176,7 @@ export function PairDetail({ pair: initial }: { pair: PairRow }) {
             photos.length < 10 && (
               <button
                 onClick={() => setShowUploader(true)}
-                className="w-full border-2 border-dashed border-gray-300 hover:border-brand-400 hover:bg-brand-50 rounded-xl py-3 text-sm text-gray-500 hover:text-brand-600 transition-colors"
+                className="w-full border-2 border-dashed border-gray-300 hover:border-[#D97706] hover:bg-amber-50 rounded-xl py-3 text-sm text-gray-500 hover:text-[#D97706] transition-colors"
               >
                 + Add photos ({photos.length}/10)
               </button>
@@ -116,67 +184,16 @@ export function PairDetail({ pair: initial }: { pair: PairRow }) {
           )}
         </div>
 
-        {/* Right — Details */}
-        <div className="space-y-5">
-          {/* Header */}
-          <div>
-            <div className="flex items-start justify-between gap-3 mb-1">
-              <div>
-                <h2 className="text-xl font-bold text-gray-900">{brand} {model}</h2>
-                <p className="text-gray-500 text-sm">{pair.colorway.name}</p>
-              </div>
-              <PairStatusBadge status={pair.status} />
-            </div>
-            <p className="text-xs font-mono text-gray-400 mt-1">{pair.internalRef}</p>
-            {pair.isAuthenticated && (
-              <div className="inline-flex items-center gap-1 mt-2 text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-                <MdShield className="text-sm" />
-                Authenticated
-              </div>
-            )}
-          </div>
+        {/* Right — Cards */}
+        <div className="space-y-4">
 
-          {/* Status */}
-          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
-            <p className="text-xs text-gray-500 mb-2">Change status</p>
-            <div className="flex flex-wrap gap-2">
-              {STATUSES.map((s) => (
-                <button
-                  key={s}
-                  disabled={savingStatus || s === pair.status}
-                  onClick={() => { void saveStatus(s); }}
-                  className={`px-3 py-1 text-xs font-medium rounded-full border transition-colors disabled:cursor-default ${
-                    s === pair.status
-                      ? 'bg-brand-600 text-white border-brand-600'
-                      : 'border-gray-300 text-gray-600 hover:border-brand-400 hover:text-brand-600 disabled:opacity-40'
-                  }`}
-                >
-                  {s.charAt(0) + s.slice(1).toLowerCase()}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Specs */}
-          <div className="bg-white border border-gray-200 rounded-xl px-4 py-1">
-            <InfoRow label="Size (US)" value={`US ${pair.sizeUs}`} />
-            {pair.sizeUk && <InfoRow label="Size (UK)" value={`UK ${pair.sizeUk}`} />}
-            {pair.sizeEu && <InfoRow label="Size (EU)" value={`EU ${pair.sizeEu}`} />}
-            <InfoRow label="Condition" value={`${pair.conditionGrade} · ${pair.conditionScore}/100`} />
-            <InfoRow label="Box" value={pair.boxIncluded ? 'Included' : 'No box'} />
-            <InfoRow label="Extra laces" value={pair.extraLaces ? 'Yes' : 'No'} />
-            {pair.conditionNotes && <InfoRow label="Notes" value={pair.conditionNotes} />}
-            <InfoRow label="Source" value={pair.source?.name ?? '—'} />
-            <InfoRow label="Acquired" value={new Date(pair.acquiredAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} />
-            <InfoRow label="Days held" value={`${pair.daysHeld}d`} />
-          </div>
-
-          {/* Pricing */}
-          <div className="bg-white border border-gray-200 rounded-xl px-4 py-1">
-            <InfoRow label="Cost price" value={<span className="text-gray-700">{formatNGN(pair.costPrice)}</span>} />
+          {/* Financial card */}
+          <div className="bg-white border border-gray-200 rounded-xl px-4 py-1" style={{ borderRadius: '12px' }}>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide pt-3 pb-1">Financials</p>
+            <StatRow label="Cost price" value={<span className="text-gray-700">{formatNGN(pair.costPrice)}</span>} />
 
             {/* Inline asking price edit */}
-            <div className="flex justify-between py-2.5 border-b border-gray-100">
+            <div className="flex justify-between items-center py-2.5 border-b border-gray-100">
               <span className="text-sm text-gray-500">Asking price</span>
               {editingPrice ? (
                 <div className="flex items-center gap-1.5">
@@ -185,36 +202,100 @@ export function PairDetail({ pair: initial }: { pair: PairRow }) {
                     type="number"
                     value={priceInput}
                     onChange={(e) => setPriceInput(e.target.value)}
-                    className="w-28 text-sm text-right border border-brand-300 rounded-lg px-2 py-0.5 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                    className="w-28 text-sm text-right border border-[#FCD34D] rounded-lg px-2 py-0.5 focus:outline-none focus:ring-1 focus:ring-[#D97706]"
                     autoFocus
                   />
                   <button onClick={() => { void savePrice(); }} disabled={savingPrice} className="text-emerald-600 hover:text-emerald-700">
-                    <MdCheck className="text-lg" />
+                    <IconCheck size={18} />
                   </button>
                   <button onClick={() => { setEditingPrice(false); setPriceInput(String(pair.askingPrice)); }} className="text-gray-400 hover:text-gray-600">
-                    <MdClose className="text-base" />
+                    <IconX size={16} />
                   </button>
                 </div>
               ) : (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 group/price">
                   <span className="text-sm font-medium text-gray-900">{formatNGN(pair.askingPrice)}</span>
-                  <button onClick={() => { setEditingPrice(true); setPriceInput(String(pair.askingPrice)); }} className="text-gray-400 hover:text-brand-500">
-                    <MdEdit className="text-sm" />
+                  <button
+                    onClick={() => { setEditingPrice(true); setPriceInput(String(pair.askingPrice)); }}
+                    className="text-gray-300 hover:text-[#D97706] opacity-0 group-hover/price:opacity-100 transition-opacity"
+                  >
+                    <IconPencil size={14} />
                   </button>
                 </div>
               )}
             </div>
 
-            {margin !== null && (
-              <InfoRow
-                label="Gross margin"
-                value={
-                  <span className={parseFloat(margin) >= 0 ? 'text-emerald-600' : 'text-red-600'}>
-                    {margin}% ({formatNGN(pair.askingPrice - pair.costPrice)})
+            <StatRow
+              label="Market price"
+              value={<span className="text-gray-700">{marketPrice != null ? formatNGN(marketPrice) : '—'}</span>}
+            />
+            <StatRow
+              label="Unrealised profit"
+              value={
+                unrealisedProfit != null ? (
+                  <span className={unrealisedProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                    {unrealisedProfit >= 0 ? '+' : ''}{formatNGN(unrealisedProfit)}
                   </span>
-                }
-              />
+                ) : '—'
+              }
+            />
+            <StatRow label="Days held" value={<span className="text-gray-400">{pair.daysHeld}d</span>} />
+          </div>
+
+          {/* Details card */}
+          <div className="bg-white border border-gray-200 rounded-xl px-4 py-1" style={{ borderRadius: '12px' }}>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide pt-3 pb-1">Details</p>
+            <StatRow
+              label="Size"
+              value={`US ${pair.sizeUs}${pair.sizeUk ? ` / UK ${pair.sizeUk}` : ''}${pair.sizeEu ? ` / EU ${pair.sizeEu}` : ''}`}
+            />
+            <StatRow label="Official SKU" value={<span className="font-mono text-xs">{pair.colorway.officialSku || '—'}</span>} />
+            <StatRow label="Source" value={pair.source?.name ?? '—'} />
+            <StatRow label="Box" value={pair.boxIncluded ? '✓ Included' : 'No box'} />
+            <StatRow label="Extra laces" value={pair.extraLaces ? '✓ Yes' : 'No'} />
+            {pair.conditionNotes && (
+              <StatRow label="Notes" value={<span className="text-xs text-gray-600 text-right max-w-[200px]">{pair.conditionNotes}</span>} />
             )}
+          </div>
+
+          {/* Actions */}
+          <div className="bg-white border border-gray-200 rounded-xl px-4 py-4 space-y-3" style={{ borderRadius: '12px' }}>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Actions</p>
+
+            <button
+              onClick={() => { void generateCertificate(); }}
+              disabled={generatingCert || pair.isAuthenticated}
+              className="w-full flex items-center justify-center gap-2 border border-[#D97706] text-[#D97706] rounded-md py-2 text-sm font-medium hover:bg-amber-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {generatingCert ? <IconLoader2 size={16} className="animate-spin" /> : <IconCertificate size={16} />}
+              {pair.isAuthenticated ? 'Certificate issued' : 'Generate certificate'}
+            </button>
+
+            <div className="relative">
+              <select
+                disabled={savingStatus}
+                value={pair.status}
+                onChange={(e) => { void saveStatus(e.target.value as PairStatus); }}
+                className="w-full appearance-none border border-gray-200 rounded-md pl-3 pr-8 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706] cursor-pointer disabled:opacity-50"
+              >
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>
+                ))}
+              </select>
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setShowUploader(true)}
+              className="w-full flex items-center justify-center gap-2 border border-gray-200 text-gray-600 rounded-md py-2 text-sm font-medium hover:bg-gray-50 transition-colors"
+            >
+              <IconPlus size={16} />
+              Add photos
+            </button>
           </div>
         </div>
       </div>

@@ -73,25 +73,21 @@ export function AddPairWizard() {
 
   return (
     <div className="max-w-lg mx-auto">
-      {/* Step indicator */}
-      <div className="flex items-center gap-0 mb-8">
-        {STEPS.map((label, i) => (
-          <div key={label} className="flex items-center flex-1">
-            <div className="flex flex-col items-center">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
-                i < step ? 'bg-brand-600 text-white'
-                : i === step ? 'bg-brand-600 text-white ring-4 ring-brand-100'
-                : 'bg-gray-200 text-gray-500'
-              }`}>
-                {i < step ? '✓' : i + 1}
-              </div>
-              <span className={`text-xs mt-1 font-medium ${i === step ? 'text-brand-600' : 'text-gray-400'}`}>{label}</span>
-            </div>
-            {i < STEPS.length - 1 && (
-              <div className={`flex-1 h-0.5 mx-2 mb-4 transition-colors ${i < step ? 'bg-brand-600' : 'bg-gray-200'}`} />
-            )}
-          </div>
-        ))}
+      {/* Progress bar */}
+      <div className="mb-8">
+        <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-[#D97706] rounded-full transition-all duration-300"
+            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+          />
+        </div>
+        <div className="flex justify-between mt-2">
+          {STEPS.map((label, i) => (
+            <span key={label} className={`text-xs font-medium ${i === step ? 'text-[#D97706]' : i < step ? 'text-gray-500' : 'text-gray-300'}`}>
+              {label}
+            </span>
+          ))}
+        </div>
       </div>
 
       {/* Step content */}
@@ -131,7 +127,7 @@ export function AddPairWizard() {
               type="button"
               disabled={!canAdvance() || submitting}
               onClick={handleNext}
-              className="px-5 py-2.5 text-sm font-medium bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg transition-colors"
+              className="px-5 py-2.5 text-sm font-medium bg-[#D97706] hover:bg-[#B45309] disabled:opacity-50 text-white rounded-md transition-colors"
             >
               {submitting ? 'Saving…' : step === 1 ? 'Add to vault' : `Next: ${STEPS[step + 1]}`}
             </button>
@@ -140,7 +136,7 @@ export function AddPairWizard() {
           <button
             type="button"
             onClick={() => router.push(`/inventory/${createdPairId ?? ''}`)}
-            className="ml-auto px-5 py-2.5 text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white rounded-lg transition-colors"
+            className="ml-auto px-5 py-2.5 text-sm font-medium bg-[#D97706] hover:bg-[#B45309] text-white rounded-md transition-colors"
           >
             View pair →
           </button>

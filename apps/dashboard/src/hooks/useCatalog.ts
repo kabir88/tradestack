@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
-import type { Brand, Model, Colorway } from '@/lib/types';
+import type { Brand, Model, Colorway, Source } from '@/lib/types';
 
 export function useBrands() {
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -51,4 +51,19 @@ export function useColorways(modelId: string) {
   }, [modelId]);
 
   return { colorways, loading };
+}
+
+export function useSources() {
+  const [sources, setSources] = useState<Source[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api
+      .get<Source[]>('/inventory/sources')
+      .then(setSources)
+      .catch(() => setSources([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return { sources, loading };
 }

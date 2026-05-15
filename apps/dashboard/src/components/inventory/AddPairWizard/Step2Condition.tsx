@@ -4,13 +4,11 @@ import { useState } from 'react';
 import { useSources } from '@/hooks/useSources';
 
 const GRADES = [
-  { value: 'DS',   label: 'DS',   desc: 'Deadstock' },
-  { value: 'VNDS', label: 'VNDS', desc: 'Near DS' },
-  { value: '9/10', label: '9/10', desc: 'Excellent' },
-  { value: '8/10', label: '8/10', desc: 'Very good' },
-  { value: '7/10', label: '7/10', desc: 'Good' },
-  { value: '6/10', label: '6/10', desc: 'Fair' },
-  { value: '5/10', label: '5/10', desc: 'Worn' },
+  { value: 'DS',   label: 'DS',   desc: 'Deadstock — unworn, original box' },
+  { value: 'VNDS', label: 'VNDS', desc: 'Near deadstock — tried on only' },
+  { value: '9/10', label: '9/10', desc: 'Excellent — minimal wear' },
+  { value: '8/10', label: '8/10', desc: 'Very good — light creasing' },
+  { value: '7/10', label: '7/10', desc: 'Good — visible wear, no damage' },
 ];
 
 const GRADE_SCORES: Record<string, number> = {
@@ -34,6 +32,29 @@ export interface Step2Data {
 interface Props {
   data: Step2Data;
   onChange: (d: Step2Data) => void;
+}
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="flex items-center gap-3 cursor-pointer select-none">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative w-10 h-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:ring-offset-1 ${
+          checked ? 'bg-[#D97706]' : 'bg-gray-200'
+        }`}
+      >
+        <span
+          className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+            checked ? 'translate-x-4' : 'translate-x-0'
+          }`}
+        />
+      </button>
+      <span className="text-sm text-gray-700">{label}</span>
+    </label>
+  );
 }
 
 export function Step2Condition({ data, onChange }: Props) {
@@ -68,27 +89,39 @@ export function Step2Condition({ data, onChange }: Props) {
   const asking = parseFloat(data.askingPrice) || 0;
   const margin = cost > 0 ? ((asking - cost) / cost) * 100 : 0;
 
-  const fieldCls = 'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent';
+  const fieldCls =
+    'w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]';
 
   return (
     <div className="space-y-5">
       {/* Grade picker */}
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-2">Condition grade</label>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="space-y-2">
           {GRADES.map((g) => (
             <button
               key={g.value}
               type="button"
               onClick={() => selectGrade(g.value)}
-              className={`border rounded-lg px-2 py-2.5 text-center transition-colors ${
+              className={`w-full border-2 rounded-xl px-4 py-3 text-left transition-all flex items-center justify-between ${
                 data.conditionGrade === g.value
-                  ? 'border-brand-500 bg-brand-50 text-brand-700'
-                  : 'border-gray-200 hover:border-gray-300 text-gray-700'
+                  ? 'border-[#D97706] bg-amber-50'
+                  : 'border-gray-200 hover:border-gray-300 bg-white'
               }`}
             >
-              <p className="text-sm font-semibold">{g.label}</p>
-              <p className="text-xs text-gray-400 mt-0.5 leading-tight">{g.desc}</p>
+              <div>
+                <p className={`text-sm font-semibold ${data.conditionGrade === g.value ? 'text-[#92400E]' : 'text-gray-800'}`}>
+                  {g.label}
+                </p>
+                <p className="text-xs text-gray-400 mt-0.5">{g.desc}</p>
+              </div>
+              {data.conditionGrade === g.value && (
+                <div className="w-5 h-5 rounded-full bg-[#D97706] flex items-center justify-center shrink-0">
+                  <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+              )}
             </button>
           ))}
         </div>
@@ -105,15 +138,18 @@ export function Step2Condition({ data, onChange }: Props) {
         />
       </div>
 
-      <div className="flex gap-6">
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" checked={data.boxIncluded} onChange={(e) => set('boxIncluded', e.target.checked)} className="w-4 h-4 accent-brand-600" />
-          <span className="text-sm text-gray-700">Box included</span>
-        </label>
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" checked={data.extraLaces} onChange={(e) => set('extraLaces', e.target.checked)} className="w-4 h-4 accent-brand-600" />
-          <span className="text-sm text-gray-700">Extra laces</span>
-        </label>
+      {/* Toggle switches */}
+      <div className="flex gap-8">
+        <Toggle
+          checked={data.boxIncluded}
+          onChange={(v) => set('boxIncluded', v)}
+          label="Box included"
+        />
+        <Toggle
+          checked={data.extraLaces}
+          onChange={(v) => set('extraLaces', v)}
+          label="Extra laces"
+        />
       </div>
 
       {/* Source */}
@@ -121,22 +157,22 @@ export function Step2Condition({ data, onChange }: Props) {
         <div className="flex items-center justify-between mb-1.5">
           <label className="text-sm font-medium text-gray-700">Source / Supplier</label>
           {!showNewSource && (
-            <button type="button" onClick={() => setShowNewSource(true)} className="text-xs text-brand-600 hover:underline">
+            <button type="button" onClick={() => setShowNewSource(true)} className="text-xs text-[#D97706] hover:underline">
               + New source
             </button>
           )}
         </div>
         {showNewSource ? (
-          <div className="space-y-2 bg-brand-50 border border-brand-200 rounded-lg p-3">
+          <div className="space-y-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
             <input className={fieldCls} placeholder="Source name" value={newSourceName} onChange={(e) => setNewSourceName(e.target.value)} />
             <select className={fieldCls} value={newSourceType} onChange={(e) => setNewSourceType(e.target.value)}>
-              {SOURCE_TYPES.map((t) => <option key={t} value={t}>{t.replace('_', ' ')}</option>)}
+              {SOURCE_TYPES.map((t) => <option key={t} value={t}>{t.replace(/_/g, ' ')}</option>)}
             </select>
             <div className="flex gap-2">
-              <button type="button" disabled={creating} onClick={() => { void handleCreateSource(); }} className="flex-1 bg-brand-600 text-white text-sm rounded-lg py-2 disabled:opacity-50">
+              <button type="button" disabled={creating} onClick={() => { void handleCreateSource(); }} className="flex-1 bg-[#D97706] text-white text-sm rounded-lg py-2 disabled:opacity-50 hover:bg-[#B45309]">
                 {creating ? 'Saving…' : 'Save'}
               </button>
-              <button type="button" onClick={() => setShowNewSource(false)} className="px-4 text-sm text-gray-600 border border-gray-300 rounded-lg py-2 hover:bg-gray-50">
+              <button type="button" onClick={() => setShowNewSource(false)} className="px-4 text-sm text-gray-600 border border-gray-200 rounded-lg py-2 hover:bg-gray-50">
                 Cancel
               </button>
             </div>
@@ -159,12 +195,18 @@ export function Step2Condition({ data, onChange }: Props) {
         <p className="text-sm font-medium text-gray-700 mb-3">Pricing</p>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs text-gray-500 mb-1">Cost price (₦)</label>
-            <input type="number" min="0" step="500" value={data.costPrice} onChange={(e) => set('costPrice', e.target.value)} className={fieldCls} placeholder="0" />
+            <label className="block text-xs text-gray-500 mb-1">Cost price</label>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">₦</span>
+              <input type="number" min="0" step="500" value={data.costPrice} onChange={(e) => set('costPrice', e.target.value)} className={`${fieldCls} pl-7`} placeholder="0" />
+            </div>
           </div>
           <div>
-            <label className="block text-xs text-gray-500 mb-1">Asking price (₦)</label>
-            <input type="number" min="0" step="500" value={data.askingPrice} onChange={(e) => set('askingPrice', e.target.value)} className={fieldCls} placeholder="0" />
+            <label className="block text-xs text-gray-500 mb-1">Asking price <span className="text-gray-300">(suggested)</span></label>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">₦</span>
+              <input type="number" min="0" step="500" value={data.askingPrice} onChange={(e) => set('askingPrice', e.target.value)} className={`${fieldCls} pl-7`} placeholder="0" />
+            </div>
           </div>
         </div>
         {cost > 0 && asking > 0 && (

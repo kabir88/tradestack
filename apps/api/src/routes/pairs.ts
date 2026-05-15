@@ -7,7 +7,6 @@ import { pairService } from '../services/pair.service';
 
 const router: IRouter = Router();
 
-// All inventory routes require auth + tenant context
 router.use(authMiddleware, tenantMiddleware);
 
 // GET /inventory/pairs
@@ -16,16 +15,29 @@ router.get(
   requirePermission('inventory:read'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const q = req.query;
       const result = await pairService.list(req.tenant.id, {
-        status: req.query['status'] as string | undefined,
-        brandId: req.query['brandId'] as string | undefined,
-        modelId: req.query['modelId'] as string | undefined,
-        colorwayId: req.query['colorwayId'] as string | undefined,
-        conditionGrade: req.query['conditionGrade'] as string | undefined,
-        sizeUs: req.query['sizeUs'] ? Number(req.query['sizeUs']) : undefined,
-        sort: req.query['sort'] as string | undefined,
-        page: req.query['page'] ? Number(req.query['page']) : undefined,
-        per_page: req.query['per_page'] ? Number(req.query['per_page']) : undefined,
+        search:          q['search'] as string | undefined,
+        status:          q['status'] as string | undefined,
+        statuses:        q['statuses'] ? String(q['statuses']).split(',') : undefined,
+        brandId:         q['brandId'] as string | undefined,
+        modelId:         q['modelId'] as string | undefined,
+        colorwayId:      q['colorwayId'] as string | undefined,
+        conditionGrade:  q['conditionGrade'] as string | undefined,
+        conditionGrades: q['conditionGrades'] ? String(q['conditionGrades']).split(',') : undefined,
+        sizeUs:          q['sizeUs'] ? Number(q['sizeUs']) : undefined,
+        sizeUsMin:       q['sizeUsMin'] ? Number(q['sizeUsMin']) : undefined,
+        sizeUsMax:       q['sizeUsMax'] ? Number(q['sizeUsMax']) : undefined,
+        askingPriceMin:  q['askingPriceMin'] ? Number(q['askingPriceMin']) : undefined,
+        askingPriceMax:  q['askingPriceMax'] ? Number(q['askingPriceMax']) : undefined,
+        daysHeldMin:     q['daysHeldMin'] ? Number(q['daysHeldMin']) : undefined,
+        daysHeldMax:     q['daysHeldMax'] ? Number(q['daysHeldMax']) : undefined,
+        sourceId:        q['sourceId'] as string | undefined,
+        sourceIds:       q['sourceIds'] ? String(q['sourceIds']).split(',') : undefined,
+        photosNeeded:    q['photosNeeded'] === 'true',
+        sort:            q['sort'] as string | undefined,
+        page:            q['page'] ? Number(q['page']) : undefined,
+        per_page:        q['per_page'] ? Number(q['per_page']) : undefined,
       });
       res.json({ success: true, data: { pairs: result.data, pagination: result.pagination } });
     } catch (err) {
@@ -54,22 +66,47 @@ router.post(
       }
 
       const pair = await pairService.create(req.tenant.id, req.user.id, {
-        colorwayId: String(body['colorwayId']),
-        sourceId: String(body['sourceId']),
-        sizeUs: Number(body['sizeUs']),
-        sizeUk: body['sizeUk'] !== undefined ? Number(body['sizeUk']) : undefined,
-        sizeEu: body['sizeEu'] !== undefined ? Number(body['sizeEu']) : undefined,
+        colorwayId:     String(body['colorwayId']),
+        sourceId:       String(body['sourceId']),
+        sizeUs:         Number(body['sizeUs']),
+        sizeUk:         body['sizeUk'] !== undefined ? Number(body['sizeUk']) : undefined,
+        sizeEu:         body['sizeEu'] !== undefined ? Number(body['sizeEu']) : undefined,
         conditionGrade: String(body['conditionGrade']),
         conditionScore: Number(body['conditionScore']),
-        boxIncluded: body['boxIncluded'] !== undefined ? Boolean(body['boxIncluded']) : undefined,
-        extraLaces: body['extraLaces'] !== undefined ? Boolean(body['extraLaces']) : undefined,
+        boxIncluded:    body['boxIncluded'] !== undefined ? Boolean(body['boxIncluded']) : undefined,
+        extraLaces:     body['extraLaces'] !== undefined ? Boolean(body['extraLaces']) : undefined,
         conditionNotes: body['conditionNotes'] !== undefined ? String(body['conditionNotes']) : undefined,
-        costPrice: Number(body['costPrice']),
-        askingPrice: Number(body['askingPrice']),
-        acquiredAt: body['acquiredAt'] !== undefined ? String(body['acquiredAt']) : undefined,
+        costPrice:      Number(body['costPrice']),
+        askingPrice:    Number(body['askingPrice']),
+        acquiredAt:     body['acquiredAt'] !== undefined ? String(body['acquiredAt']) : undefined,
       });
 
       res.status(201).json({ success: true, data: pair });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// PATCH /inventory/pairs/bulk
+router.patch(
+  '/bulk',
+  requirePermission('inventory:write'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = req.body as Record<string, unknown>;
+      const pairIds = body['pairIds'];
+      if (!Array.isArray(pairIds) || pairIds.length === 0) {
+        res.status(422).json({ success: false, error: 'pairIds array is required', code: 'VALIDATION_ERROR' });
+        return;
+      }
+      const patch = (body['patch'] ?? {}) as Record<string, unknown>;
+      const result = await pairService.bulkUpdate(req.tenant.id, req.user.id, pairIds as string[], {
+        askingPrice: patch['askingPrice'] !== undefined ? Number(patch['askingPrice']) : undefined,
+        status:      patch['status'] !== undefined ? String(patch['status']) : undefined,
+        sourceId:    patch['sourceId'] !== undefined ? String(patch['sourceId']) : undefined,
+      });
+      res.json({ success: true, data: result });
     } catch (err) {
       next(err);
     }

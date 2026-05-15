@@ -3,59 +3,83 @@
 import { useState } from 'react';
 import { Topbar } from '@/components/layout/Topbar';
 import { OrderTable } from '@/components/orders/OrderTable';
+import { OrderSlideOver } from '@/components/orders/OrderSlideOver';
 import { useOrders } from '@/hooks/useOrders';
+import { api } from '@/lib/api';
+import type { OrderRow } from '@/lib/types';
 
-type Tab = { label: string; value: string };
+function formatNGN(n: number) {
+  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
+}
 
-const TABS: Tab[] = [
-  { label: 'All', value: '' },
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'Confirmed', value: 'CONFIRMED' },
-  { label: 'Paid', value: 'PAID' },
-  { label: 'Cancelled', value: 'CANCELLED' },
-];
+function StatCard({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: string }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 px-5 py-4" style={{ borderRadius: '12px' }}>
+      <p className="text-xs text-gray-400 font-medium uppercase tracking-wide mb-1">{label}</p>
+      <p className={`text-2xl font-bold ${color ?? 'text-[#111827]'}`}>{value}</p>
+      {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
+    </div>
+  );
+}
 
 export default function OrdersPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
-  const { orders, pagination, loading, error, refetch } = useOrders({
-    status: statusFilter || undefined,
-    page,
-  });
+  const [selectedOrder, setSelectedOrder] = useState<OrderRow | null>(null);
 
-  function handleTabChange(value: string) {
-    setStatusFilter(value);
-    setPage(1);
+  const { orders, pagination, loading, error, refetch } = useOrders({ status: statusFilter || undefined, page });
+  const { orders: allOrders } = useOrders({});
+
+  const totalRevenue = allOrders.filter((o) => o.status === 'PAID').reduce((sum, o) => sum + o.totalAmount, 0);
+  const pendingCount = allOrders.filter((o) => o.status === 'PENDING').length;
+  const paidCount = allOrders.filter((o) => o.status === 'PAID').length;
+
+  async function handleStatusChange(id: string, status: 'CONFIRMED' | 'CANCELLED' | 'DISPATCHED') {
+    const endpoint = status === 'CONFIRMED'
+      ? `/orders/${id}/confirm`
+      : status === 'DISPATCHED'
+      ? `/orders/${id}/dispatch`
+      : `/orders/${id}/cancel`;
+    await api.patch(endpoint, {});
+    void refetch();
+    setSelectedOrder(null);
   }
 
   return (
     <>
       <Topbar title="Orders" />
       <main className="flex-1 p-6">
-        <div className="flex items-center justify-between mb-5">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">Orders</h2>
-            <p className="text-sm text-gray-500 mt-0.5">
-              {pagination ? `${pagination.total} order${pagination.total !== 1 ? 's' : ''}` : 'Loading…'}
-            </p>
-          </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <StatCard label="Total orders" value={loading ? '—' : String(allOrders.length)} />
+          <StatCard label="Pending" value={loading ? '—' : String(pendingCount)} color="text-[#D97706]" />
+          <StatCard label="Paid" value={loading ? '—' : String(paidCount)} color="text-emerald-600" />
+          <StatCard label="Revenue" value={loading ? '—' : formatNGN(totalRevenue)} sub="from paid orders" />
         </div>
 
-        {/* Status tabs */}
-        <div className="flex gap-1 mb-5 bg-gray-100 p-1 rounded-xl w-fit">
-          {TABS.map((tab) => (
-            <button
-              key={tab.value}
-              onClick={() => handleTabChange(tab.value)}
-              className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                statusFilter === tab.value
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex gap-1 bg-gray-100 p-1 rounded-xl">
+            {[
+              { label: 'All', value: '' },
+              { label: 'Pending', value: 'PENDING' },
+              { label: 'Confirmed', value: 'CONFIRMED' },
+              { label: 'Paid', value: 'PAID' },
+              { label: 'Dispatched', value: 'DISPATCHED' },
+              { label: 'Cancelled', value: 'CANCELLED' },
+            ].map((tab) => (
+              <button
+                key={tab.value}
+                onClick={() => { setStatusFilter(tab.value); setPage(1); }}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  statusFilter === tab.value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          {pagination && (
+            <p className="text-sm text-gray-500">{pagination.total} order{pagination.total !== 1 ? 's' : ''}</p>
+          )}
         </div>
 
         <OrderTable
@@ -64,14 +88,14 @@ export default function OrdersPage() {
           loading={loading}
           error={error}
           onPageChange={setPage}
-          onStatusChange={(id, status) => {
-            void (async () => {
-              const endpoint = status === 'CONFIRMED' ? `/orders/${id}/confirm` : `/orders/${id}/cancel`;
-              const { api } = await import('@/lib/api');
-              await api.patch(endpoint, {});
-              void refetch();
-            })();
-          }}
+          onRowClick={setSelectedOrder}
+          onStatusChange={(id, status) => { void handleStatusChange(id, status as 'CONFIRMED' | 'CANCELLED' | 'DISPATCHED'); }}
+        />
+
+        <OrderSlideOver
+          order={selectedOrder}
+          onClose={() => setSelectedOrder(null)}
+          onStatusChange={(id, status) => { void handleStatusChange(id, status); }}
         />
       </main>
     </>

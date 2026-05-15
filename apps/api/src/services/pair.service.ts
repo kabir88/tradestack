@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { PairStatus } from '@kicksvault/types';
+import type { PairStatus } from '../types/kicksvault.types';
 import { generateInternalRef } from '../lib/internal-ref';
 import type { AppError } from '../middleware/error';
 
@@ -20,7 +20,7 @@ const PAIR_SELECT = `
 `;
 
 type SupabasePairRow = Record<string, unknown> & {
-  colorway: { id: string; name: string; officialSku: string; model: { name: string; brand: { name: string; slug: string } } };
+  colorway: { id: string; name: string; officialSku: string; model: { id: string; name: string; brand: { id: string; name: string; slug: string } } };
   source: { id: string; name: string };
   photo: Array<{ id: string; url: string; angle: string; isAuthPhoto: boolean; sortOrder: number }>;
 };
@@ -51,6 +51,7 @@ function formatPair(pair: SupabasePairRow) {
       name: pair.colorway.name,
       officialSku: pair.colorway.officialSku,
       model: {
+        id: pair.colorway.model.id,
         name: pair.colorway.model.name,
         brand: { name: pair.colorway.model.brand.name },
       },
@@ -62,71 +63,205 @@ function formatPair(pair: SupabasePairRow) {
 }
 
 export interface ListPairsFilters {
+  search?: string;
   status?: string;
+  statuses?: string[];
   brandId?: string;
   modelId?: string;
   colorwayId?: string;
   conditionGrade?: string;
+  conditionGrades?: string[];
   sizeUs?: number;
+  sizeUsMin?: number;
+  sizeUsMax?: number;
+  askingPriceMin?: number;
+  askingPriceMax?: number;
+  daysHeldMin?: number;
+  daysHeldMax?: number;
+  sourceId?: string;
+  sourceIds?: string[];
+  photosNeeded?: boolean;
   sort?: string;
   page?: number;
   per_page?: number;
 }
 
+const SORT_MAP: Record<string, { column: string; ascending: boolean }> = {
+  acquiredAt_desc:    { column: 'acquiredAt',  ascending: false },
+  acquiredAt_asc:     { column: 'acquiredAt',  ascending: true  },
+  days_held_desc:     { column: 'daysHeld',    ascending: false },
+  days_held_asc:      { column: 'daysHeld',    ascending: true  },
+  asking_price_desc:  { column: 'askingPrice', ascending: false },
+  asking_price_asc:   { column: 'askingPrice', ascending: true  },
+  cost_price_desc:    { column: 'costPrice',   ascending: false },
+  cost_price_asc:     { column: 'costPrice',   ascending: true  },
+  // legacy aliases
+  days_held_desc_legacy: { column: 'daysHeld',    ascending: false },
+};
+
 export const pairService = {
   async list(tenantId: string, filters: ListPairsFilters) {
     const page = Math.max(1, filters.page ?? 1);
-    const perPage = Math.min(100, Math.max(1, filters.per_page ?? 20));
+    const perPage = Math.min(250, Math.max(1, filters.per_page ?? 50));
     const skip = (page - 1) * perPage;
 
-    // Pre-resolve colorway IDs if brand/model filter is active
-    let colorwayIdFilter: string[] | null = null;
+    // ── Search: resolve colorway IDs matching search term ────────────────────
+    let searchColorwayIds: string[] | null = null;
+    if (filters.search) {
+      const term = `%${filters.search}%`;
+      const [cwRes, modelRes, brandRes] = await Promise.all([
+        supabase.from('colorway').select('id').ilike('name', term),
+        supabase.from('model').select('id').ilike('name', term),
+        supabase.from('brand').select('id').ilike('name', term),
+      ]);
+
+      const cwIds = new Set<string>((cwRes.data ?? []).map((c: { id: string }) => c.id));
+
+      const matchedModelIds: string[] = (modelRes.data ?? []).map((m: { id: string }) => m.id);
+
+      // Get models for matched brands
+      const brandIds = (brandRes.data ?? []).map((b: { id: string }) => b.id);
+      if (brandIds.length > 0) {
+        const { data: modelsForBrands } = await supabase
+          .from('model').select('id').in('brandId', brandIds);
+        (modelsForBrands ?? []).forEach((m: { id: string }) => matchedModelIds.push(m.id));
+      }
+
+      // Get colorways for all matched models
+      if (matchedModelIds.length > 0) {
+        const { data: cwForModels } = await supabase
+          .from('colorway').select('id').in('modelId', matchedModelIds);
+        (cwForModels ?? []).forEach((c: { id: string }) => cwIds.add(c.id));
+      }
+
+      searchColorwayIds = [...cwIds];
+      // If nothing matched at all, return empty (unless internalRef might match — handled below)
+    }
+
+    // ── Pre-resolve colorway IDs from brand/model filters ────────────────────
+    let catalogColorwayIds: string[] | null = null;
     if (filters.brandId || filters.modelId) {
       let modelIds: string[] = [];
       if (filters.modelId) {
         modelIds = [filters.modelId];
       } else if (filters.brandId) {
-        const { data: models } = await supabase.from('model').select('id').eq('brandId', filters.brandId);
+        const { data: models } = await supabase
+          .from('model').select('id').eq('brandId', filters.brandId);
         modelIds = (models ?? []).map((m: { id: string }) => m.id);
       }
       if (modelIds.length === 0) {
         return { data: [], pagination: { page, per_page: perPage, total: 0, total_pages: 0 } };
       }
-      const { data: colorways } = await supabase.from('colorway').select('id').in('modelId', modelIds);
-      colorwayIdFilter = (colorways ?? []).map((c: { id: string }) => c.id);
-      if (colorwayIdFilter.length === 0) {
+      const { data: colorways } = await supabase
+        .from('colorway').select('id').in('modelId', modelIds);
+      catalogColorwayIds = (colorways ?? []).map((c: { id: string }) => c.id);
+      if (catalogColorwayIds.length === 0) {
         return { data: [], pagination: { page, per_page: perPage, total: 0, total_pages: 0 } };
       }
     }
 
+    // ── Build base query ─────────────────────────────────────────────────────
     let query = supabase
       .from('pair')
       .select(PAIR_SELECT, { count: 'exact' })
       .eq('tenantId', tenantId);
 
-    if (filters.status) query = query.eq('status', filters.status);
-    if (filters.colorwayId) query = query.eq('colorwayId', filters.colorwayId);
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    else if (colorwayIdFilter) query = query.in('colorwayId', colorwayIdFilter!);
-    if (filters.conditionGrade) query = query.eq('conditionGrade', filters.conditionGrade);
-    if (filters.sizeUs) query = query.eq('sizeUs', filters.sizeUs);
+    // Status filter (single or multi)
+    const statuses = filters.statuses?.length
+      ? filters.statuses
+      : filters.status
+        ? [filters.status]
+        : null;
+    if (statuses) query = query.in('status', statuses);
 
-    const sortMap: Record<string, { column: string; ascending: boolean }> = {
-      days_held_desc:    { column: 'daysHeld',    ascending: false },
-      cost_price_asc:   { column: 'costPrice',   ascending: true  },
-      asking_price_desc: { column: 'askingPrice', ascending: false },
-    };
-    const sort = sortMap[filters.sort ?? ''] ?? { column: 'createdAt', ascending: false };
+    // Colorway filter (search takes priority over catalog filter)
+    if (filters.colorwayId) {
+      query = query.eq('colorwayId', filters.colorwayId);
+    } else if (searchColorwayIds !== null) {
+      if (searchColorwayIds.length > 0) {
+        const term = `%${filters.search ?? ''}%`;
+        // Match by colorwayId OR internalRef
+        query = query.or(
+          `colorwayId.in.(${searchColorwayIds.join(',')}),internalRef.ilike.${term}`
+        );
+      } else if (filters.search) {
+        // No colorway match — try internalRef only
+        query = query.ilike('internalRef', `%${filters.search}%`);
+      }
+    } else if (catalogColorwayIds) {
+      query = query.in('colorwayId', catalogColorwayIds);
+    }
+
+    // Condition grade filter (single or multi)
+    const grades = filters.conditionGrades?.length
+      ? filters.conditionGrades
+      : filters.conditionGrade
+        ? [filters.conditionGrade]
+        : null;
+    if (grades) query = query.in('conditionGrade', grades);
+
+    // Size filter
+    if (filters.sizeUs) query = query.eq('sizeUs', filters.sizeUs);
+    if (filters.sizeUsMin != null) query = query.gte('sizeUs', filters.sizeUsMin);
+    if (filters.sizeUsMax != null) query = query.lte('sizeUs', filters.sizeUsMax);
+
+    // Price filter
+    if (filters.askingPriceMin != null) query = query.gte('askingPrice', filters.askingPriceMin);
+    if (filters.askingPriceMax != null) query = query.lte('askingPrice', filters.askingPriceMax);
+
+    // Days held filter
+    if (filters.daysHeldMin != null) query = query.gte('daysHeld', filters.daysHeldMin);
+    if (filters.daysHeldMax != null) query = query.lte('daysHeld', filters.daysHeldMax);
+
+    // Source filter (single or multi)
+    const sourceIds = filters.sourceIds?.length
+      ? filters.sourceIds
+      : filters.sourceId
+        ? [filters.sourceId]
+        : null;
+    if (sourceIds) query = query.in('sourceId', sourceIds);
+
+    // Sort
+    const sort = SORT_MAP[filters.sort ?? ''] ?? { column: 'createdAt', ascending: false };
     query = query.order(sort.column, { ascending: sort.ascending }).range(skip, skip + perPage - 1);
 
     const { data, error, count } = await query;
     if (error) throw appError(error.message, 500, 'DB_ERROR');
 
-    const total = count ?? 0;
+    let rows = (data as SupabasePairRow[]).map(formatPair);
+
+    // Photos needed: post-filter (photos data is already in response)
+    if (filters.photosNeeded) {
+      rows = rows.filter((p) => p.photos.length < 3);
+    }
+
+    const total = filters.photosNeeded ? rows.length : (count ?? 0);
     return {
-      data: (data as SupabasePairRow[]).map(formatPair),
+      data: rows,
       pagination: { page, per_page: perPage, total, total_pages: Math.ceil(total / perPage) },
     };
+  },
+
+  async bulkUpdate(tenantId: string, _userId: string, pairIds: string[], patch: {
+    askingPrice?: number;
+    status?: string;
+    sourceId?: string;
+  }) {
+    if (!pairIds.length) return { updated: 0 };
+
+    const allowed: Record<string, unknown> = { updatedAt: new Date().toISOString() };
+    if (patch.askingPrice !== undefined) allowed['askingPrice'] = patch.askingPrice;
+    if (patch.status !== undefined) allowed['status'] = patch.status;
+    if (patch.sourceId !== undefined) allowed['sourceId'] = patch.sourceId;
+
+    const { error, count } = await supabase
+      .from('pair')
+      .update(allowed)
+      .eq('tenantId', tenantId)
+      .in('id', pairIds);
+
+    if (error) throw appError(error.message, 500, 'DB_ERROR');
+    return { updated: count ?? pairIds.length };
   },
 
   async create(tenantId: string, userId: string, data: {

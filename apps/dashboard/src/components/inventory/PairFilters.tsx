@@ -12,6 +12,9 @@ const SORTS = [
   { value: 'cost_price_asc', label: 'Cost: low–high' },
 ];
 
+const selectCls =
+  'appearance-none border border-gray-200 rounded-lg pl-3 pr-8 py-2 text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706] cursor-pointer';
+
 interface Props {
   filters: PairFilters;
   onChange: (f: PairFilters) => void;
@@ -26,48 +29,70 @@ export function PairFilters({ filters, onChange }: Props) {
 
   return (
     <div className="flex flex-wrap gap-2">
-      <select
-        value={filters.brandId ?? ''}
-        onChange={(e) => set('brandId', e.target.value)}
-        className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-      >
-        <option value="">All brands</option>
-        {brands.map((b) => (
-          <option key={b.id} value={b.id}>{b.name}</option>
-        ))}
-      </select>
+      <div className="relative">
+        <select
+          value={filters.brandId ?? ''}
+          onChange={(e) => set('brandId', e.target.value)}
+          className={selectCls}
+        >
+          <option value="">All brands</option>
+          {brands.map((b) => (
+            <option key={b.id} value={b.id}>{b.name}</option>
+          ))}
+        </select>
+        <ChevronDown />
+      </div>
 
-      <select
-        value={filters.status ?? ''}
-        onChange={(e) => set('status', e.target.value)}
-        className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-      >
-        <option value="">All statuses</option>
-        {STATUSES.map((s) => (
-          <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>
-        ))}
-      </select>
+      <div className="relative">
+        <select
+          value={filters.status ?? ''}
+          onChange={(e) => set('status', e.target.value)}
+          className={selectCls}
+        >
+          <option value="">All statuses</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>
+          ))}
+        </select>
+        <ChevronDown />
+      </div>
 
-      <select
-        value={filters.conditionGrade ?? ''}
-        onChange={(e) => set('conditionGrade', e.target.value)}
-        className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-      >
-        <option value="">All grades</option>
-        {GRADES.map((g) => (
-          <option key={g} value={g}>{g}</option>
-        ))}
-      </select>
+      <div className="relative">
+        <select
+          value={filters.conditionGrade ?? ''}
+          onChange={(e) => set('conditionGrade', e.target.value)}
+          className={selectCls}
+        >
+          <option value="">All grades</option>
+          {GRADES.map((g) => (
+            <option key={g} value={g}>{g}</option>
+          ))}
+        </select>
+        <ChevronDown />
+      </div>
 
-      <select
-        value={filters.sort ?? ''}
-        onChange={(e) => set('sort', e.target.value)}
-        className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-      >
-        {SORTS.map((s) => (
-          <option key={s.value} value={s.value}>{s.label}</option>
-        ))}
-      </select>
+      <div className="relative">
+        <select
+          value={filters.sort ?? ''}
+          onChange={(e) => set('sort', e.target.value)}
+          className={selectCls}
+        >
+          {SORTS.map((s) => (
+            <option key={s.value} value={s.value}>{s.label}</option>
+          ))}
+        </select>
+        <ChevronDown />
+      </div>
+    </div>
+  );
+}
+
+function ChevronDown() {
+  return (
+    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+      </svg>
     </div>
   );
 }

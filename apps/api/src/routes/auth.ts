@@ -5,6 +5,7 @@ import { tenantMiddleware } from '../middleware/tenant';
 import { requireRole } from '../middleware/rbac';
 import { authService } from '../services/auth.service';
 import { buyerAuthService } from '../services/buyer-auth.service';
+import { supabase } from '../lib/supabase';
 
 const router: IRouter = Router();
 
@@ -83,6 +84,67 @@ router.post(
     } catch (err) {
       next(err);
     }
+  },
+);
+
+// GET /v1/auth/me — current user + tenant info
+router.get(
+  '/me',
+  authMiddleware, tenantMiddleware,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { data: user } = await supabase
+        .from('user')
+        .select('id, name, email, role, permissions, tenant(id, name, slug, plan, pairLimit)')
+        .eq('id', req.user.id)
+        .single();
+
+      if (!user) {
+        res.status(404).json({ success: false, error: 'User not found', code: 'NOT_FOUND' });
+        return;
+      }
+
+      res.json({ success: true, data: user });
+    } catch (err) { next(err); }
+  },
+);
+
+// PATCH /v1/auth/me — update profile
+router.patch(
+  '/me',
+  authMiddleware, tenantMiddleware, requireRole('WHOLESALER', 'STAFF'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { ownerName, businessName } = req.body as { ownerName?: string; businessName?: string };
+      const now = new Date().toISOString();
+
+      if (ownerName) {
+        await supabase.from('user').update({ name: ownerName, updatedAt: now }).eq('id', req.user.id);
+      }
+
+      if (businessName) {
+        await supabase.from('tenant').update({ name: businessName, updatedAt: now }).eq('id', req.tenant.id);
+      }
+
+      res.json({ success: true, data: { updated: true } });
+    } catch (err) { next(err); }
+  },
+);
+
+// GET /v1/auth/staff — list staff for this tenant
+router.get(
+  '/staff',
+  authMiddleware, tenantMiddleware, requireRole('WHOLESALER'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { data } = await supabase
+        .from('user')
+        .select('id, name, email, role, permissions, createdAt')
+        .eq('tenantId', req.tenant.id)
+        .order('createdAt', { ascending: true });
+
+      res.json({ success: true, data: data ?? [] });
+    } catch (err) { next(err); }
   },
 );
 

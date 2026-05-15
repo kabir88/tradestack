@@ -1,4 +1,4 @@
-import type { User, TenantContext } from '@kicksvault/types';
+import type { User, TenantContext } from './kicksvault.types';
 
 export interface BuyerContext {
   id: string;
