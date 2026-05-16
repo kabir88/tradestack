@@ -42,5 +42,12 @@ export const adminAuth = (supabase as any).auth as {
       data: { user: { id: string } | null };
       error: { message: string } | null;
     }>;
+    generateLink(params: { type: 'invite' | 'magiclink' | 'recovery' | 'email_change_new' | 'email_change_current'; email: string }): Promise<{
+      data: {
+        user: { id: string } | null;
+        properties: { action_link: string; email_otp: string; hashed_token: string; redirect_to: string; verification_type: string };
+      } | null;
+      error: { message: string } | null;
+    }>;
   };
 };

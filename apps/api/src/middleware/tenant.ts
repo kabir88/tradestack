@@ -15,7 +15,7 @@ export async function tenantMiddleware(req: Request, res: Response, next: NextFu
       return;
     }
 
-    const tenant = user.tenant as { id: string; slug: string; plan: string; isActive: boolean };
+    const tenant = user.tenant as { id: string; slug: string; name: string; plan: string; isActive: boolean };
 
     if (!tenant.isActive) {
       res.status(403).json({ success: false, error: 'Account is inactive', code: 'TENANT_INACTIVE' });
@@ -38,6 +38,7 @@ export async function tenantMiddleware(req: Request, res: Response, next: NextFu
     req.tenant = {
       id: tenant.id,
       slug: tenant.slug,
+      name: tenant.name,
       plan: tenant.plan as TenantContext['plan'],
     };
 
