@@ -1,8 +1,14 @@
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env['RESEND_API_KEY']);
+// Lazy init — avoids crashing the module at startup if the key is missing
+function getResend() {
+  const key = process.env['RESEND_API_KEY'];
+  if (!key || key.startsWith('re_...')) throw new Error('RESEND_API_KEY is not configured');
+  return new Resend(key);
+}
 
-const FROM = 'KicksVault <noreply@kicksvault.com>';
+// Use onboarding@resend.dev until kicksvault.com domain is verified in Resend
+const FROM = 'KicksVault <onboarding@resend.dev>';
 
 function inviteHtml({
   name,
@@ -119,7 +125,7 @@ export async function sendInviteEmail(params: {
   tenantName: string;
   inviteUrl: string;
 }) {
-  const { error } = await resend.emails.send({
+  const { error } = await getResend().emails.send({
     from: FROM,
     to: params.to,
     subject: `${params.inviterName} invited you to join ${params.tenantName} on KicksVault`,

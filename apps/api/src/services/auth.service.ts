@@ -138,6 +138,15 @@ export const authService = {
       throw appError(linkError?.message ?? 'Failed to generate invitation link', 422, 'VALIDATION_ERROR');
     }
 
+    // Send email first — if this fails, the user hasn't been inserted yet so nothing to roll back
+    await sendInviteEmail({
+      to: data.email,
+      name: data.name,
+      inviterName: context.inviterName,
+      tenantName: context.tenantName,
+      inviteUrl: linkData.properties.action_link,
+    });
+
     const { data: newUser, error: insertError } = await supabase
       .from('user')
       .insert({
@@ -152,14 +161,6 @@ export const authService = {
       .single();
 
     if (insertError || !newUser) throw appError('Failed to create staff user', 500, 'INTERNAL_ERROR');
-
-    await sendInviteEmail({
-      to: data.email,
-      name: data.name,
-      inviterName: context.inviterName,
-      tenantName: context.tenantName,
-      inviteUrl: linkData.properties.action_link,
-    });
 
     return newUser;
   },
