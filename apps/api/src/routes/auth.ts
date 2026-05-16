@@ -74,18 +74,11 @@ router.post(
         return;
       }
 
-      const result = await authService.inviteStaff(
-        req.tenant.id,
-        {
-          email: String(email),
-          name: String(name),
-          permissions: Array.isArray(permissions) ? permissions.map(String) : [],
-        },
-        {
-          inviterName: req.user.name,
-          tenantName: req.tenant.name,
-        },
-      );
+      const result = await authService.inviteStaff(req.tenant.id, {
+        email: String(email),
+        name: String(name),
+        permissions: Array.isArray(permissions) ? permissions.map(String) : [],
+      });
 
       res.status(201).json({ success: true, data: result });
     } catch (err) {

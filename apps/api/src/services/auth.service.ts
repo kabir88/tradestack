@@ -1,5 +1,4 @@
 import { supabase, createAnonClient, adminAuth } from '../lib/supabase';
-import { sendInviteEmail } from '../lib/email';
 import type { AppError } from '../middleware/error';
 
 function appError(message: string, statusCode: number, code: string): AppError {
@@ -115,11 +114,7 @@ export const authService = {
     };
   },
 
-  async inviteStaff(
-    tenantId: string,
-    data: { email: string; name: string; permissions: string[] },
-    context: { inviterName: string; tenantName: string },
-  ) {
+  async inviteStaff(tenantId: string, data: { email: string; name: string; permissions: string[] }) {
     const { data: existing } = await supabase
       .from('user')
       .select('id')
@@ -129,28 +124,13 @@ export const authService = {
 
     if (existing) throw appError('A user with this email already exists in your account', 409, 'EMAIL_TAKEN');
 
-    // Generate invite link without sending Supabase's default email
-    const { data: linkData, error: linkError } = await adminAuth.admin.generateLink({
-      type: 'invite',
-      email: data.email,
-    });
-    if (linkError || !linkData?.user) {
-      throw appError(linkError?.message ?? 'Failed to generate invitation link', 422, 'VALIDATION_ERROR');
-    }
-
-    // Send email first — if this fails, the user hasn't been inserted yet so nothing to roll back
-    await sendInviteEmail({
-      to: data.email,
-      name: data.name,
-      inviterName: context.inviterName,
-      tenantName: context.tenantName,
-      inviteUrl: linkData.properties.action_link,
-    });
+    const { data: authData, error } = await adminAuth.admin.inviteUserByEmail(data.email);
+    if (error || !authData.user) throw appError(error?.message ?? 'Failed to send invitation', 422, 'VALIDATION_ERROR');
 
     const { data: newUser, error: insertError } = await supabase
       .from('user')
       .insert({
-        id: linkData.user.id,
+        id: authData.user.id,
         tenantId,
         email: data.email,
         name: data.name,
