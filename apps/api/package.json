@@ -15,6 +15,7 @@
     "@types/cors": "^2.8.0",
     "@types/express": "^4.17.0",
     "@types/jsonwebtoken": "^9.0.0",
+    "@types/morgan": "^1.9.10",
     "@types/multer": "^1.4.11",
     "@types/node": "^20.0.0",
     "@types/ws": "^8.18.1",
@@ -24,6 +25,7 @@
     "express": "^4.18.0",
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.0",
+    "morgan": "^1.10.1",
     "multer": "^1.4.5-lts.1",
     "resend": "^6.12.3",
     "ws": "^8.20.0"

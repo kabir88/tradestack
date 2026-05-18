@@ -1,0 +1,95 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "API: dev",
+      "type": "shell",
+      "command": "npx pnpm@8.15.0 --filter @kicksvault/api dev",
+      "group": "build",
+      "isBackground": true,
+      "presentation": {
+        "group": "devServers",
+        "panel": "dedicated",
+        "reveal": "always",
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Dashboard: dev",
+      "type": "shell",
+      "command": "npx pnpm@8.15.0 --filter @kicksvault/dashboard dev",
+      "group": "build",
+      "isBackground": true,
+      "presentation": {
+        "group": "devServers",
+        "panel": "dedicated",
+        "reveal": "always",
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Portal: dev",
+      "type": "shell",
+      "command": "npx pnpm@8.15.0 --filter @kicksvault/portal dev",
+      "group": "build",
+      "isBackground": true,
+      "presentation": {
+        "group": "devServers",
+        "panel": "dedicated",
+        "reveal": "always",
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Start all dev servers",
+      "dependsOn": ["API: dev", "Dashboard: dev", "Portal: dev"],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "API: typecheck",
+      "type": "shell",
+      "command": "cd apps/api && npx tsc --noEmit",
+      "group": "test",
+      "presentation": {
+        "panel": "shared",
+        "reveal": "always"
+      },
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "Dashboard: typecheck",
+      "type": "shell",
+      "command": "cd apps/dashboard && npx tsc --noEmit",
+      "group": "test",
+      "presentation": {
+        "panel": "shared",
+        "reveal": "always"
+      },
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "Vercel: stream API logs",
+      "type": "shell",
+      "command": "vercel logs --follow https://kicksvault-api.vercel.app",
+      "isBackground": true,
+      "presentation": {
+        "group": "devServers",
+        "panel": "dedicated",
+        "label": "Vercel Logs",
+        "reveal": "always",
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    }
+  ]
+}

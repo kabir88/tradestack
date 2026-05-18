@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express, { type Express } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import morgan from 'morgan';
 import { errorMiddleware } from './middleware/error';
 import healthRouter from './routes/health';
 import authRouter from './routes/auth';
@@ -20,6 +21,7 @@ import certificatesRouter from './routes/certificates';
 const app: Express = express();
 
 app.use(helmet());
+app.use(morgan(process.env['NODE_ENV'] === 'production' ? 'combined' : 'dev'));
 app.use(
   cors({
     origin: process.env['CORS_ORIGIN']?.split(',') ?? [],
