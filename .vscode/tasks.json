@@ -1,6 +1,7 @@
 {
   "version": "2.0.0",
   "tasks": [
+    // ── Local dev servers ─────────────────────────────────────────────────────
     {
       "label": "API: dev",
       "type": "shell",
@@ -10,6 +11,7 @@
       "presentation": {
         "group": "devServers",
         "panel": "dedicated",
+        "label": "API (local)",
         "reveal": "always",
         "showReuseMessage": false
       },
@@ -24,6 +26,7 @@
       "presentation": {
         "group": "devServers",
         "panel": "dedicated",
+        "label": "Dashboard (local)",
         "reveal": "always",
         "showReuseMessage": false
       },
@@ -38,58 +41,116 @@
       "presentation": {
         "group": "devServers",
         "panel": "dedicated",
+        "label": "Portal (local)",
         "reveal": "always",
         "showReuseMessage": false
       },
       "problemMatcher": []
     },
     {
-      "label": "Start all dev servers",
+      "label": "▶ Start all local servers",
       "dependsOn": ["API: dev", "Dashboard: dev", "Portal: dev"],
       "group": {
         "kind": "build",
         "isDefault": true
       },
-      "presentation": {
-        "reveal": "always"
-      },
       "problemMatcher": []
     },
+
+    // ── Vercel live log streaming ─────────────────────────────────────────────
     {
-      "label": "API: typecheck",
+      "label": "Logs: API (live)",
       "type": "shell",
-      "command": "cd apps/api && npx tsc --noEmit",
-      "group": "test",
-      "presentation": {
-        "panel": "shared",
-        "reveal": "always"
-      },
-      "problemMatcher": "$tsc"
-    },
-    {
-      "label": "Dashboard: typecheck",
-      "type": "shell",
-      "command": "cd apps/dashboard && npx tsc --noEmit",
-      "group": "test",
-      "presentation": {
-        "panel": "shared",
-        "reveal": "always"
-      },
-      "problemMatcher": "$tsc"
-    },
-    {
-      "label": "Vercel: stream API logs",
-      "type": "shell",
-      "command": "vercel logs --follow https://kicksvault-api.vercel.app",
+      "command": "vercel logs --project kicksvault-api --follow --environment production --expand",
       "isBackground": true,
       "presentation": {
-        "group": "devServers",
+        "group": "vercelLogs",
         "panel": "dedicated",
-        "label": "Vercel Logs",
+        "label": "API logs",
         "reveal": "always",
         "showReuseMessage": false
       },
       "problemMatcher": []
+    },
+    {
+      "label": "Logs: API errors only",
+      "type": "shell",
+      "command": "vercel logs --project kicksvault-api --follow --environment production --level error --expand",
+      "isBackground": true,
+      "presentation": {
+        "group": "vercelLogs",
+        "panel": "dedicated",
+        "label": "API errors",
+        "reveal": "always",
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Logs: API 5xx only",
+      "type": "shell",
+      "command": "vercel logs --project kicksvault-api --follow --environment production --status-code 5xx --expand",
+      "isBackground": true,
+      "presentation": {
+        "group": "vercelLogs",
+        "panel": "dedicated",
+        "label": "API 5xx",
+        "reveal": "always",
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Logs: Dashboard (live)",
+      "type": "shell",
+      "command": "vercel logs --project kicksvault-dashboard --follow --environment production --expand",
+      "isBackground": true,
+      "presentation": {
+        "group": "vercelLogs",
+        "panel": "dedicated",
+        "label": "Dashboard logs",
+        "reveal": "always",
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Logs: Portal (live)",
+      "type": "shell",
+      "command": "vercel logs --project kicksvault-portal --follow --environment production --expand",
+      "isBackground": true,
+      "presentation": {
+        "group": "vercelLogs",
+        "panel": "dedicated",
+        "label": "Portal logs",
+        "reveal": "always",
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "▶ Stream all Vercel logs",
+      "dependsOn": ["Logs: API (live)", "Logs: Dashboard (live)", "Logs: Portal (live)"],
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    },
+
+    // ── Typecheck ─────────────────────────────────────────────────────────────
+    {
+      "label": "Typecheck: API",
+      "type": "shell",
+      "command": "cd apps/api && npx tsc --noEmit",
+      "group": "test",
+      "presentation": { "panel": "shared", "reveal": "always" },
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "Typecheck: Dashboard",
+      "type": "shell",
+      "command": "cd apps/dashboard && npx tsc --noEmit",
+      "group": "test",
+      "presentation": { "panel": "shared", "reveal": "always" },
+      "problemMatcher": "$tsc"
     }
   ]
 }
