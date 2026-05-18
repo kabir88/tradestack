@@ -5,7 +5,7 @@ import { tenantMiddleware } from '../middleware/tenant';
 import { requireRole } from '../middleware/rbac';
 import { authService } from '../services/auth.service';
 import { buyerAuthService } from '../services/buyer-auth.service';
-import { supabase } from '../lib/supabase';
+import { supabase, createAnonClient } from '../lib/supabase';
 
 const router: IRouter = Router();
 
@@ -175,6 +175,110 @@ router.post('/buyer-otp-verify', async (req: Request, res: Response, next: NextF
   } catch (err) {
     next(err);
   }
+});
+
+// POST /v1/auth/exchange-invite — exchange a Supabase invite token_hash for session tokens
+router.post('/exchange-invite', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { tokenHash } = req.body as Record<string, unknown>;
+    if (!tokenHash) {
+      res.status(422).json({ success: false, error: 'tokenHash is required', code: 'VALIDATION_ERROR' });
+      return;
+    }
+    const client = createAnonClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (client.auth as any).verifyOtp({ token_hash: String(tokenHash), type: 'invite' }) as {
+      data: { session: { access_token: string; refresh_token: string } | null };
+      error: { message: string } | null;
+    };
+    if (error || !data.session) {
+      res.status(401).json({ success: false, error: error?.message ?? 'Invalid or expired invite', code: 'UNAUTHORIZED' });
+      return;
+    }
+    res.json({ success: true, data: { accessToken: data.session.access_token, refreshToken: data.session.refresh_token } });
+  } catch (err) { next(err); }
+});
+
+// POST /v1/auth/set-password — staff completes invite by setting a password
+router.post('/set-password', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { accessToken, refreshToken, password } = req.body as Record<string, unknown>;
+    if (!accessToken || !refreshToken || !password) {
+      res.status(422).json({ success: false, error: 'accessToken, refreshToken, and password are required', code: 'VALIDATION_ERROR' });
+      return;
+    }
+    const pwStr = String(password);
+    if (pwStr.length < 8) {
+      res.status(422).json({ success: false, error: 'Password must be at least 8 characters', code: 'VALIDATION_ERROR' });
+      return;
+    }
+
+    const client = createAnonClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const authClient = client.auth as any;
+
+    const { error: sessionError } = await authClient.setSession({
+      access_token: String(accessToken),
+      refresh_token: String(refreshToken),
+    }) as { error: { message: string } | null };
+    if (sessionError) {
+      res.status(401).json({ success: false, error: 'Invite token expired — ask your admin to re-invite you', code: 'UNAUTHORIZED' });
+      return;
+    }
+
+    const { error: updateError } = await authClient.updateUser({ password: pwStr }) as { error: { message: string } | null };
+    if (updateError) {
+      res.status(422).json({ success: false, error: updateError.message, code: 'VALIDATION_ERROR' });
+      return;
+    }
+
+    const { data: { user: authUser } } = await authClient.getUser() as { data: { user: { id: string; email: string } | null } };
+    if (!authUser?.email) {
+      res.status(500).json({ success: false, error: 'Failed to complete setup', code: 'INTERNAL_ERROR' });
+      return;
+    }
+
+    // Sign in with new credentials to get a long-lived session
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: signIn, error: signInError } = await (createAnonClient().auth as any).signInWithPassword({
+      email: authUser.email,
+      password: pwStr,
+    }) as { data: { session: { access_token: string } | null }; error: { message: string } | null };
+
+    if (signInError || !signIn.session) {
+      res.status(500).json({ success: false, error: 'Password set but login failed — please sign in manually', code: 'INTERNAL_ERROR' });
+      return;
+    }
+
+    const { data: dbUser, error: dbError } = await supabase
+      .from('user')
+      .select('*, tenant(*)')
+      .eq('id', authUser.id)
+      .single();
+
+    if (dbError || !dbUser) {
+      res.status(404).json({ success: false, error: 'User not found', code: 'NOT_FOUND' });
+      return;
+    }
+
+    const tenant = dbUser.tenant as { id: string; slug: string; name: string };
+    res.json({
+      success: true,
+      data: {
+        token: signIn.session.access_token,
+        user: {
+          id: authUser.id,
+          email: authUser.email,
+          name: dbUser.name as string,
+          role: dbUser.role as string,
+          permissions: (dbUser.permissions ?? []) as string[],
+          tenantId: tenant.id,
+          tenantSlug: tenant.slug,
+          tenantName: tenant.name,
+        },
+      },
+    });
+  } catch (err) { next(err); }
 });
 
 export default router;

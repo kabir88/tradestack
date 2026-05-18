@@ -10,10 +10,10 @@ export function middleware(request: NextRequest) {
     subdomain.includes('127') ||
     hostname.startsWith('localhost');
 
-  // In dev: slug comes from ?tenant= query param
-  // In prod: slug comes from subdomain (e.g. test-kicks.kicksvault.com)
+  // querySlug always wins (works on Vercel preview URLs + localhost dev).
+  // Fall back to subdomain only on custom domains (e.g. store.kicksvault.com).
   const querySlug = request.nextUrl.searchParams.get('tenant') ?? '';
-  const tenantSlug = isSystemHost ? querySlug : subdomain;
+  const tenantSlug = querySlug || (isSystemHost ? '' : subdomain);
 
   // When slug comes from subdomain (prod), rewrite the URL to inject ?tenant=
   // so client components using useSearchParams().get('tenant') also work.

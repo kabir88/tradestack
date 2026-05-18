@@ -38,7 +38,7 @@ export const adminAuth = (supabase as any).auth as {
       error: { message: string } | null;
     }>;
     deleteUser(uid: string): Promise<{ data: object; error: { message: string } | null }>;
-    inviteUserByEmail(email: string): Promise<{
+    inviteUserByEmail(email: string, options?: { redirectTo?: string; data?: Record<string, unknown> }): Promise<{
       data: { user: { id: string } | null };
       error: { message: string } | null;
     }>;

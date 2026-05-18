@@ -124,7 +124,10 @@ export const authService = {
 
     if (existing) throw appError('A user with this email already exists in your account', 409, 'EMAIL_TAKEN');
 
-    const { data: authData, error } = await adminAuth.admin.inviteUserByEmail(data.email);
+    const dashboardUrl = (process.env['DASHBOARD_URL'] ?? 'https://kicksvault-dashboard.vercel.app').replace(/\/$/, '');
+    const { data: authData, error } = await adminAuth.admin.inviteUserByEmail(data.email, {
+      redirectTo: `${dashboardUrl}/confirm`,
+    });
     if (error || !authData.user) throw appError(error?.message ?? 'Failed to send invitation', 422, 'VALIDATION_ERROR');
 
     const { data: newUser, error: insertError } = await supabase
