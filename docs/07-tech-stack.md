@@ -70,21 +70,40 @@ The Prisma schema file (`schema.prisma`) is the single authoritative definition 
 **Custom JWT claims:** Supabase allows adding custom data to the JWT via a Postgres function triggered on login. The `tenant_id`, `role`, and `permissions` array are added as custom claims so every API request carries complete tenant context without a DB lookup.
 
 ```sql
--- Supabase custom claim function
 CREATE OR REPLACE FUNCTION public.custom_access_token_hook(event jsonb)
-RETURNS jsonb LANGUAGE plpgsql AS $$
-DECLARE claims jsonb;
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  claims          jsonb;
+  user_tenant_id  text;
+  user_role       text;
+  user_permissions text[];
 BEGIN
   claims := event->'claims';
-  claims := jsonb_set(claims, '{tenant_id}', (
-    SELECT to_jsonb(tenant_id) FROM public.user WHERE id = (event->>'user_id')::uuid
-  ));
-  claims := jsonb_set(claims, '{role}', (
-    SELECT to_jsonb(role) FROM public.user WHERE id = (event->>'user_id')::uuid
-  ));
+
+  SELECT
+    u.tenant_id::text,
+    u.role::text,
+    COALESCE(u.permissions, '{}')
+  INTO user_tenant_id, user_role, user_permissions
+  FROM public."user" u
+  WHERE u.id = (event->>'user_id')::uuid;
+
+  IF user_tenant_id IS NOT NULL THEN
+    claims := jsonb_set(claims, '{tenant_id}',  to_jsonb(user_tenant_id));
+    claims := jsonb_set(claims, '{role}',        to_jsonb(user_role));
+    claims := jsonb_set(claims, '{permissions}', to_jsonb(user_permissions));
+  END IF;
+
   RETURN jsonb_set(event, '{claims}', claims);
 END;
 $$;
+
+GRANT EXECUTE ON FUNCTION public.custom_access_token_hook TO supabase_auth_admin;
+REVOKE EXECUTE ON FUNCTION public.custom_access_token_hook FROM PUBLIC, anon, authenticated;
 ```
 
 ---

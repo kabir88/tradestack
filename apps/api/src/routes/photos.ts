@@ -4,6 +4,7 @@ import multer from 'multer';
 import { authMiddleware } from '../middleware/auth';
 import { tenantMiddleware } from '../middleware/tenant';
 import { requirePermission } from '../middleware/rbac';
+import { PERM } from '@kicksvault/types';
 import { photoService } from '../services/photo.service';
 import type { PhotoAngle } from '../types/kicksvault.types';
 
@@ -31,7 +32,7 @@ router.use(authMiddleware, tenantMiddleware);
 // POST /inventory/pairs/:id/photos
 router.post(
   '/',
-  requirePermission('inventory:write'),
+  requirePermission(PERM.PHOTOS_WRITE),
   upload.array('photos', 10),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -85,7 +86,7 @@ router.post(
 // DELETE /inventory/pairs/:id/photos/:photoId
 router.delete(
   '/:photoId',
-  requirePermission('inventory:write'),
+  requirePermission(PERM.PHOTOS_WRITE),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       await photoService.delete(req.tenant.id, req.params['id']!, req.params['photoId']!);

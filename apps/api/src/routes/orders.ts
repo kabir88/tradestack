@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabase';
 import { buyerAuthMiddleware } from '../middleware/buyer-auth';
 import { authMiddleware } from '../middleware/auth';
 import { tenantMiddleware } from '../middleware/tenant';
-import { requireRole } from '../middleware/rbac';
+import { requirePermission } from '../middleware/rbac';
+import { PERM } from '@kicksvault/types';
 import type { AppError } from '../middleware/error';
 import { initializeTransaction } from '../lib/paystack';
 import { whatsappService } from '../services/whatsapp.service';
@@ -21,7 +22,7 @@ function appError(message: string, statusCode: number, code: string): AppError {
 // GET /v1/orders — wholesaler lists all orders for their tenant
 router.get(
   '/',
-  authMiddleware, tenantMiddleware, requireRole('WHOLESALER', 'STAFF'),
+  authMiddleware, tenantMiddleware, requirePermission(PERM.ORDERS_READ),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const status = req.query['status'] as string | undefined;
@@ -178,7 +179,7 @@ router.get('/:id', buyerAuthMiddleware, async (req: Request, res: Response, next
 // GET /v1/orders/:id — wholesaler retrieves full order detail with items
 router.get(
   '/:id/detail',
-  authMiddleware, tenantMiddleware, requireRole('WHOLESALER', 'STAFF'),
+  authMiddleware, tenantMiddleware, requirePermission(PERM.ORDERS_READ),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { id } = req.params;
@@ -203,7 +204,7 @@ router.get(
 // PATCH /v1/orders/:id/dispatch — wholesaler marks dispatched
 router.patch(
   '/:id/dispatch',
-  authMiddleware, tenantMiddleware, requireRole('WHOLESALER', 'STAFF'),
+  authMiddleware, tenantMiddleware, requirePermission(PERM.ORDERS_DISPATCH),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { id } = req.params;
@@ -238,7 +239,7 @@ router.patch(
 // POST /v1/orders/:id/payment-link — generate Paystack link for order
 router.post(
   '/:id/payment-link',
-  authMiddleware, tenantMiddleware, requireRole('WHOLESALER', 'STAFF'),
+  authMiddleware, tenantMiddleware, requirePermission(PERM.ORDERS_FINANCIALS),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { id } = req.params;
@@ -285,7 +286,7 @@ router.post(
 // PATCH /v1/orders/:id/confirm — wholesaler confirms
 router.patch(
   '/:id/confirm',
-  authMiddleware, tenantMiddleware, requireRole('WHOLESALER', 'STAFF'),
+  authMiddleware, tenantMiddleware, requirePermission(PERM.ORDERS_CONFIRM),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { id } = req.params;

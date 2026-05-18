@@ -12,6 +12,8 @@ import { ColumnVisibilityPopover, loadVisibleColumns, type ColumnKey } from '@/c
 import { BulkActionBar } from '@/components/inventory/BulkActionBar';
 import { InventorySummaryBar } from '@/components/inventory/InventorySummaryBar';
 import { usePairs, type PairFilters } from '@/hooks/usePairs';
+import { usePermission } from '@/lib/permissions';
+import { PERM } from '@kicksvault/types';
 
 const PER_PAGE_DEFAULT = 50;
 
@@ -28,6 +30,7 @@ function hasActiveFilters(f: PairFilters): boolean {
 }
 
 export default function InventoryPage() {
+  const canWrite = usePermission(PERM.INVENTORY_WRITE);
   const [filters, setFilters] = useState<PairFilters>({ per_page: PER_PAGE_DEFAULT });
   const [searchInput, setSearchInput] = useState('');
   const [focusSignal, setFocusSignal] = useState(0);
@@ -155,12 +158,14 @@ export default function InventoryPage() {
               onChange={setVisibleColumns}
             />
 
-            <Link
-              href="/inventory/add"
-              className="inline-flex items-center gap-2 bg-[#D97706] hover:bg-[#B45309] text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap"
-            >
-              + Add pair
-            </Link>
+            {canWrite && (
+              <Link
+                href="/inventory/add"
+                className="inline-flex items-center gap-2 bg-[#D97706] hover:bg-[#B45309] text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap"
+              >
+                + Add pair
+              </Link>
+            )}
           </div>
         </div>
 

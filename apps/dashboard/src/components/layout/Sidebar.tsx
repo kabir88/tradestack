@@ -10,13 +10,15 @@ import {
   IconSettings,
 } from '@tabler/icons-react';
 import { getUser } from '@/lib/auth';
+import { PERM, hasPermission } from '@kicksvault/types';
+import type { Permission } from '@kicksvault/types';
 
-const NAV = [
-  { href: '/inventory', label: 'Inventory', icon: IconBox },
-  { href: '/orders', label: 'Orders', icon: IconReceipt },
-  { href: '/buyers', label: 'Buyers', icon: IconUsers },
-  { href: '/analytics', label: 'Analytics', icon: IconChartBar },
-  { href: '/settings', label: 'Settings', icon: IconSettings },
+const NAV: Array<{ href: string; label: string; icon: React.ElementType; perm: Permission | null }> = [
+  { href: '/inventory', label: 'Inventory', icon: IconBox,      perm: PERM.INVENTORY_READ },
+  { href: '/orders',    label: 'Orders',    icon: IconReceipt,  perm: PERM.ORDERS_READ },
+  { href: '/buyers',    label: 'Buyers',    icon: IconUsers,    perm: PERM.BUYERS_READ },
+  { href: '/analytics', label: 'Analytics', icon: IconChartBar, perm: PERM.ANALYTICS_READ },
+  { href: '/settings',  label: 'Settings',  icon: IconSettings, perm: PERM.SETTINGS_READ },
 ];
 
 function getInitials(name: string): string {
@@ -32,6 +34,13 @@ export function Sidebar() {
   const pathname = usePathname();
   const user = getUser();
 
+  const visibleNav = NAV.filter(({ perm }) => {
+    if (!perm) return true;
+    if (!user) return false;
+    if (user.role === 'WHOLESALER') return true;
+    return hasPermission(user.permissions, perm);
+  });
+
   return (
     <>
       {/* Desktop sidebar */}
@@ -46,7 +55,7 @@ export function Sidebar() {
 
         {/* Nav */}
         <nav className="flex-1 px-3 py-4 space-y-0.5">
-          {NAV.map(({ href, label, icon: Icon }) => {
+          {visibleNav.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
@@ -83,7 +92,7 @@ export function Sidebar() {
 
       {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 flex items-center justify-around h-14">
-        {NAV.map(({ href, label, icon: Icon }) => {
+        {visibleNav.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link

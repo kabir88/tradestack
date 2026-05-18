@@ -3,6 +3,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { authMiddleware } from '../middleware/auth';
 import { tenantMiddleware } from '../middleware/tenant';
 import { requirePermission } from '../middleware/rbac';
+import { PERM } from '@kicksvault/types';
 import { pairService } from '../services/pair.service';
 
 const router: IRouter = Router();
@@ -12,7 +13,7 @@ router.use(authMiddleware, tenantMiddleware);
 // GET /inventory/pairs
 router.get(
   '/',
-  requirePermission('inventory:read'),
+  requirePermission(PERM.INVENTORY_READ),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const q = req.query;
@@ -49,7 +50,7 @@ router.get(
 // POST /inventory/pairs
 router.post(
   '/',
-  requirePermission('inventory:write'),
+  requirePermission(PERM.INVENTORY_WRITE),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = req.body as Record<string, unknown>;
@@ -91,7 +92,7 @@ router.post(
 // PATCH /inventory/pairs/bulk
 router.patch(
   '/bulk',
-  requirePermission('inventory:write'),
+  requirePermission(PERM.INVENTORY_WRITE),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = req.body as Record<string, unknown>;
@@ -116,7 +117,7 @@ router.patch(
 // GET /inventory/pairs/:id
 router.get(
   '/:id',
-  requirePermission('inventory:read'),
+  requirePermission(PERM.INVENTORY_READ),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const pair = await pairService.getById(req.tenant.id, req.params['id']!);
@@ -130,7 +131,7 @@ router.get(
 // PATCH /inventory/pairs/:id
 router.patch(
   '/:id',
-  requirePermission('inventory:write'),
+  requirePermission(PERM.INVENTORY_WRITE),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = req.body as Record<string, unknown>;
@@ -142,6 +143,43 @@ router.patch(
 
       const pair = await pairService.update(req.tenant.id, req.params['id']!, req.user.id, patch);
       res.json({ success: true, data: pair });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// PATCH /inventory/pairs/:id/condition — condition-only update for staff with condition:write
+router.patch(
+  '/:id/condition',
+  requirePermission(PERM.CONDITION_WRITE),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = req.body as Record<string, unknown>;
+      if (!body['conditionGrade'] || body['conditionScore'] === undefined) {
+        res.status(422).json({ success: false, error: 'conditionGrade and conditionScore are required', code: 'VALIDATION_ERROR' });
+        return;
+      }
+      const pair = await pairService.updateCondition(req.tenant.id, req.params['id']!, req.user.id, {
+        conditionGrade: String(body['conditionGrade']),
+        conditionScore: Number(body['conditionScore']),
+        conditionNotes: body['conditionNotes'] !== undefined ? String(body['conditionNotes']) : undefined,
+      });
+      res.json({ success: true, data: pair });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// DELETE /inventory/pairs/:id — hard delete; 409 if pair has order history
+router.delete(
+  '/:id',
+  requirePermission(PERM.INVENTORY_DELETE),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await pairService.deletePair(req.tenant.id, req.params['id']!);
+      res.json({ success: true, data: { id: req.params['id'] } });
     } catch (err) {
       next(err);
     }

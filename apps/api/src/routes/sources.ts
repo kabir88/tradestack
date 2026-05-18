@@ -3,12 +3,13 @@ import type { Request, Response, NextFunction } from 'express';
 import { authMiddleware } from '../middleware/auth';
 import { tenantMiddleware } from '../middleware/tenant';
 import { requirePermission } from '../middleware/rbac';
+import { PERM } from '@kicksvault/types';
 import { supabase } from '../lib/supabase';
 
 const router: IRouter = Router();
 router.use(authMiddleware, tenantMiddleware);
 
-router.get('/', requirePermission('inventory:read'), async (req: Request, res: Response, next: NextFunction) => {
+router.get('/', requirePermission(PERM.SOURCING_READ), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { data, error } = await supabase
       .from('source')
@@ -21,7 +22,7 @@ router.get('/', requirePermission('inventory:read'), async (req: Request, res: R
   } catch (err) { next(err); }
 });
 
-router.post('/', requirePermission('inventory:write'), async (req: Request, res: Response, next: NextFunction) => {
+router.post('/', requirePermission(PERM.SOURCING_WRITE), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const body = req.body as Record<string, unknown>;
     if (!body['name'] || !body['type']) {

@@ -7,6 +7,8 @@ import { OrderSlideOver } from '@/components/orders/OrderSlideOver';
 import { useOrders } from '@/hooks/useOrders';
 import { api } from '@/lib/api';
 import type { OrderRow } from '@/lib/types';
+import { usePermission } from '@/lib/permissions';
+import { PERM } from '@kicksvault/types';
 
 function formatNGN(n: number) {
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
@@ -23,6 +25,7 @@ function StatCard({ label, value, sub, color }: { label: string; value: string; 
 }
 
 export default function OrdersPage() {
+  const canViewFinancials = usePermission(PERM.ORDERS_FINANCIALS);
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
   const [selectedOrder, setSelectedOrder] = useState<OrderRow | null>(null);
@@ -53,7 +56,9 @@ export default function OrdersPage() {
           <StatCard label="Total orders" value={loading ? '—' : String(allOrders.length)} />
           <StatCard label="Pending" value={loading ? '—' : String(pendingCount)} color="text-[#D97706]" />
           <StatCard label="Paid" value={loading ? '—' : String(paidCount)} color="text-emerald-600" />
-          <StatCard label="Revenue" value={loading ? '—' : formatNGN(totalRevenue)} sub="from paid orders" />
+          {canViewFinancials && (
+            <StatCard label="Revenue" value={loading ? '—' : formatNGN(totalRevenue)} sub="from paid orders" />
+          )}
         </div>
 
         <div className="flex items-center justify-between mb-5">

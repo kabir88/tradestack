@@ -365,4 +365,63 @@ export const pairService = {
 
     return formatPair(updated as SupabasePairRow);
   },
+
+  async updateCondition(tenantId: string, pairId: string, userId: string, data: {
+    conditionGrade: string; conditionScore: number; conditionNotes?: string;
+  }) {
+    const { data: existing, error: fetchError } = await supabase
+      .from('pair')
+      .select('id, conditionGrade, conditionScore')
+      .eq('id', pairId)
+      .eq('tenantId', tenantId)
+      .single();
+
+    if (fetchError || !existing) throw appError('Pair not found', 404, 'NOT_FOUND');
+
+    const now = new Date().toISOString();
+    const patch: Record<string, unknown> = {
+      conditionGrade: data.conditionGrade,
+      conditionScore: data.conditionScore,
+      conditionNotes: data.conditionNotes ?? null,
+      updatedAt: now,
+    };
+
+    const { data: updated, error } = await supabase
+      .from('pair')
+      .update(patch)
+      .eq('id', pairId)
+      .select(PAIR_SELECT)
+      .single();
+
+    if (error || !updated) throw appError('Failed to update condition', 500, 'DB_ERROR');
+
+    await supabase.from('condition_log').insert({
+      pairId,
+      gradedById: userId,
+      grade: data.conditionGrade,
+      score: data.conditionScore,
+      notes: data.conditionNotes ?? null,
+    });
+
+    return formatPair(updated as SupabasePairRow);
+  },
+
+  async deletePair(tenantId: string, pairId: string) {
+    const { count } = await supabase
+      .from('order_item')
+      .select('id', { count: 'exact', head: true })
+      .eq('pairId', pairId);
+
+    if ((count ?? 0) > 0) {
+      throw appError('Pair has order history and cannot be deleted', 409, 'HAS_ORDERS');
+    }
+
+    const { error } = await supabase
+      .from('pair')
+      .delete()
+      .eq('id', pairId)
+      .eq('tenantId', tenantId);
+
+    if (error) throw appError(error.message, 500, 'DB_ERROR');
+  },
 };

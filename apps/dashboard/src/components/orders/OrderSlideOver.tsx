@@ -6,6 +6,8 @@ import { OrderStatusBadge } from './OrderStatusBadge';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import type { OrderRow, OrderStatus } from '@/lib/types';
+import { usePermission } from '@/lib/permissions';
+import { PERM } from '@kicksvault/types';
 
 function formatNGN(n: number) {
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
@@ -40,6 +42,9 @@ interface Props {
 
 export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
   const { success, error: toastError } = useToast();
+  const canConfirm = usePermission(PERM.ORDERS_CONFIRM);
+  const canDispatch = usePermission(PERM.ORDERS_DISPATCH);
+  const canViewFinancials = usePermission(PERM.ORDERS_FINANCIALS);
   const [detail, setDetail] = useState<OrderDetail | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [actioning, setActioning] = useState(false);
@@ -168,27 +173,29 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
           ) : null}
 
           {/* Summary */}
-          <section>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Summary</p>
-            <div className="bg-gray-50 rounded-xl p-4 space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Total</span>
-                <span className="font-medium text-gray-900">{formatNGN(current.totalAmount)}</span>
-              </div>
-              {current.amountPaid > 0 && (
+          {canViewFinancials && (
+            <section>
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Summary</p>
+              <div className="bg-gray-50 rounded-xl p-4 space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Paid</span>
-                  <span className="font-medium text-emerald-600">{formatNGN(current.amountPaid)}</span>
+                  <span className="text-gray-500">Total</span>
+                  <span className="font-medium text-gray-900">{formatNGN(current.totalAmount)}</span>
                 </div>
-              )}
-              <div className="flex justify-between text-sm pt-1 border-t border-gray-200">
-                <span className="text-gray-500">Balance</span>
-                <span className={`font-medium ${current.totalAmount - current.amountPaid > 0 ? 'text-red-600' : 'text-gray-400'}`}>
-                  {formatNGN(current.totalAmount - current.amountPaid)}
-                </span>
+                {current.amountPaid > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Paid</span>
+                    <span className="font-medium text-emerald-600">{formatNGN(current.amountPaid)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-sm pt-1 border-t border-gray-200">
+                  <span className="text-gray-500">Balance</span>
+                  <span className={`font-medium ${current.totalAmount - current.amountPaid > 0 ? 'text-red-600' : 'text-gray-400'}`}>
+                    {formatNGN(current.totalAmount - current.amountPaid)}
+                  </span>
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          )}
 
           {/* Timeline */}
           <section>
@@ -229,7 +236,7 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
 
         {/* Footer actions */}
         <div className="px-5 py-4 border-t border-gray-200 space-y-2">
-          {isPending && (
+          {isPending && canConfirm && (
             <div className="flex gap-2">
               <button
                 disabled={actioning}
@@ -249,7 +256,7 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
               </button>
             </div>
           )}
-          {isConfirmed && (
+          {isConfirmed && canDispatch && (
             <button
               disabled={actioning}
               onClick={() => { void handleAction('DISPATCHED'); }}
@@ -259,14 +266,16 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
               Mark dispatched
             </button>
           )}
-          <button
-            disabled={actioning}
-            onClick={() => { void handlePaymentLink(); }}
-            className="w-full flex items-center justify-center gap-2 border border-gray-200 text-gray-600 hover:bg-gray-50 text-sm font-medium py-2.5 rounded-md transition-colors disabled:opacity-50"
-          >
-            <IconLink size={16} />
-            {current.paymentUrl ? 'Open payment link' : 'Generate payment link'}
-          </button>
+          {canViewFinancials && (
+            <button
+              disabled={actioning}
+              onClick={() => { void handlePaymentLink(); }}
+              className="w-full flex items-center justify-center gap-2 border border-gray-200 text-gray-600 hover:bg-gray-50 text-sm font-medium py-2.5 rounded-md transition-colors disabled:opacity-50"
+            >
+              <IconLink size={16} />
+              {current.paymentUrl ? 'Open payment link' : 'Generate payment link'}
+            </button>
+          )}
         </div>
       </div>
     </>

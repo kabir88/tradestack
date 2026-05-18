@@ -139,11 +139,51 @@ router.get(
     try {
       const { data } = await supabase
         .from('user')
-        .select('id, name, email, role, permissions, createdAt')
+        .select('id, name, email, role, permissions, createdAt, lastLoginAt')
         .eq('tenantId', req.tenant.id)
         .order('createdAt', { ascending: true });
 
       res.json({ success: true, data: data ?? [] });
+    } catch (err) { next(err); }
+  },
+);
+
+// PATCH /v1/auth/staff/:id — update a staff member's permissions (WHOLESALER only)
+router.patch(
+  '/staff/:id',
+  authMiddleware, tenantMiddleware, requireRole('WHOLESALER'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+      const { permissions } = req.body as { permissions?: unknown };
+
+      if (!Array.isArray(permissions)) {
+        res.status(422).json({ success: false, error: 'permissions must be an array', code: 'VALIDATION_ERROR' });
+        return;
+      }
+
+      const { data: target } = await supabase
+        .from('user')
+        .select('id, role')
+        .eq('id', id)
+        .eq('tenantId', req.tenant.id)
+        .maybeSingle();
+
+      if (!target) {
+        res.status(404).json({ success: false, error: 'Staff member not found', code: 'NOT_FOUND' });
+        return;
+      }
+      if ((target as { role: string }).role !== 'STAFF') {
+        res.status(403).json({ success: false, error: 'Cannot modify the account owner', code: 'FORBIDDEN' });
+        return;
+      }
+
+      await supabase
+        .from('user')
+        .update({ permissions: permissions.map(String), updatedAt: new Date().toISOString() })
+        .eq('id', id);
+
+      res.json({ success: true, data: { id, permissions: permissions.map(String) } });
     } catch (err) { next(err); }
   },
 );

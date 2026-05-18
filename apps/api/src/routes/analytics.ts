@@ -3,11 +3,12 @@ import type { Request, Response, NextFunction } from 'express';
 import { supabase } from '../lib/supabase';
 import { authMiddleware } from '../middleware/auth';
 import { tenantMiddleware } from '../middleware/tenant';
-import { requireRole } from '../middleware/rbac';
+import { requirePermission } from '../middleware/rbac';
+import { PERM } from '@kicksvault/types';
 
 const router: IRouter = Router();
 
-router.use(authMiddleware, tenantMiddleware, requireRole('WHOLESALER', 'STAFF'));
+router.use(authMiddleware, tenantMiddleware, requirePermission(PERM.ANALYTICS_READ));
 
 // GET /v1/analytics/summary?from=YYYY-MM-DD&to=YYYY-MM-DD
 router.get('/summary', async (req: Request, res: Response, next: NextFunction) => {

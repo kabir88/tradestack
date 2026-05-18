@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { clearAuth, getUser } from '@/lib/auth';
+import { getPresetLabel } from '@/lib/permissions';
 
 interface TopbarProps {
   title: string;
@@ -10,6 +11,8 @@ interface TopbarProps {
 export function Topbar({ title }: TopbarProps) {
   const router = useRouter();
   const user = getUser();
+  const isStaff = user?.role === 'STAFF';
+  const presetLabel = isStaff ? getPresetLabel(user?.permissions ?? []) : null;
 
   function handleLogout() {
     clearAuth();
@@ -21,9 +24,16 @@ export function Topbar({ title }: TopbarProps) {
       <h1 className="text-base font-medium text-[#111827]">{title}</h1>
       <div className="flex items-center gap-4">
         {user && (
-          <span className="hidden sm:block text-sm text-gray-500">
-            {user.name} · {user.tenantName}
-          </span>
+          <div className="hidden sm:flex items-center gap-2">
+            <span className="text-sm text-gray-500">
+              {isStaff ? `${user.tenantName} — Staff` : `${user.name} · ${user.tenantName}`}
+            </span>
+            {isStaff && presetLabel && (
+              <span className="text-xs font-medium bg-amber-100 text-amber-800 rounded-full px-2 py-0.5 capitalize">
+                {presetLabel}
+              </span>
+            )}
+          </div>
         )}
         <button
           onClick={handleLogout}

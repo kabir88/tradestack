@@ -3,14 +3,15 @@ import type { Request, Response, NextFunction } from 'express';
 import { supabase } from '../lib/supabase';
 import { authMiddleware } from '../middleware/auth';
 import { tenantMiddleware } from '../middleware/tenant';
-import { requireRole } from '../middleware/rbac';
+import { requirePermission } from '../middleware/rbac';
+import { PERM } from '@kicksvault/types';
 
 const router: IRouter = Router();
 
-router.use(authMiddleware, tenantMiddleware, requireRole('WHOLESALER', 'STAFF'));
+router.use(authMiddleware, tenantMiddleware);
 
 // GET /v1/buyers — list all buyers for this tenant
-router.get('/', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/', requirePermission(PERM.BUYERS_READ), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { data, error } = await supabase
       .from('buyer')
@@ -24,7 +25,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 });
 
 // GET /v1/buyers/:id — single buyer with recent orders
-router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/:id', requirePermission(PERM.BUYERS_READ), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { data: buyer, error } = await supabase
       .from('buyer')
@@ -51,8 +52,8 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   } catch (err) { next(err); }
 });
 
-// POST /v1/buyers — manually create a buyer (walk-in, imported from WhatsApp, etc.)
-router.post('/', async (req: Request, res: Response, next: NextFunction) => {
+// POST /v1/buyers — manually create a buyer
+router.post('/', requirePermission(PERM.BUYERS_WRITE), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const body = req.body as Record<string, unknown>;
 
@@ -97,7 +98,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
 });
 
 // PATCH /v1/buyers/:id — update notes, tier, credit limit, etc.
-router.patch('/:id', async (req: Request, res: Response, next: NextFunction) => {
+router.patch('/:id', requirePermission(PERM.BUYERS_WRITE), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const body = req.body as Record<string, unknown>;
     const allowed = ['name', 'email', 'instagramHandle', 'businessName', 'city', 'tier', 'creditLimit', 'notes', 'isActive'];
