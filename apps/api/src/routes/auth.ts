@@ -5,7 +5,7 @@ import { tenantMiddleware } from '../middleware/tenant';
 import { requireRole } from '../middleware/rbac';
 import { authService } from '../services/auth.service';
 import { buyerAuthService } from '../services/buyer-auth.service';
-import { supabase, createAnonClient } from '../lib/supabase';
+import { supabase, createAnonClient, adminAuth } from '../lib/supabase';
 
 const router: IRouter = Router();
 
@@ -144,6 +144,40 @@ router.get(
         .order('createdAt', { ascending: true });
 
       res.json({ success: true, data: data ?? [] });
+    } catch (err) { next(err); }
+  },
+);
+
+// DELETE /v1/auth/staff/:id — remove a staff member (WHOLESALER only)
+router.delete(
+  '/staff/:id',
+  authMiddleware, tenantMiddleware, requireRole('WHOLESALER'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+
+      // Verify target belongs to this tenant and is STAFF (can't remove another WHOLESALER)
+      const { data: target } = await supabase
+        .from('user')
+        .select('id, role')
+        .eq('id', id)
+        .eq('tenantId', req.tenant.id)
+        .maybeSingle();
+
+      if (!target) {
+        res.status(404).json({ success: false, error: 'Staff member not found', code: 'NOT_FOUND' });
+        return;
+      }
+      if (target.role !== 'STAFF') {
+        res.status(403).json({ success: false, error: 'Cannot remove the account owner', code: 'FORBIDDEN' });
+        return;
+      }
+
+      // Remove from DB first, then auth (order matters — DB has FK to auth.users)
+      await supabase.from('user').delete().eq('id', id);
+      await adminAuth.admin.deleteUser(id);
+
+      res.json({ success: true, data: { id } });
     } catch (err) { next(err); }
   },
 );

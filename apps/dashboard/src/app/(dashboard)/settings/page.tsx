@@ -5,7 +5,7 @@ import { Topbar } from '@/components/layout/Topbar';
 import { getUser } from '@/lib/auth';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
-import { IconLock, IconPlus, IconX } from '@tabler/icons-react';
+import { IconLock, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
 
 interface StaffUser {
   id: string;
@@ -148,6 +148,8 @@ export default function SettingsPage() {
   const [staff, setStaff] = useState<StaffUser[]>([]);
   const [loadingStaff, setLoadingStaff] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   const [twilioNumber, setTwilioNumber] = useState('');
   const [savingWhatsApp, setSavingWhatsApp] = useState(false);
@@ -166,6 +168,20 @@ export default function SettingsPage() {
 
   // Load staff on mount
   useState(() => { void loadStaff(); });
+
+  async function removeStaff(id: string) {
+    setRemovingId(id);
+    try {
+      await api.delete(`/auth/staff/${id}`);
+      setStaff((prev) => prev.filter((s) => s.id !== id));
+      setConfirmRemoveId(null);
+      success('Staff member removed');
+    } catch (err) {
+      toastError(err instanceof ApiError ? err.message : 'Failed to remove staff member');
+    } finally {
+      setRemovingId(null);
+    }
+  }
 
   async function saveProfile() {
     setSavingProfile(true);
@@ -294,16 +310,50 @@ export default function SettingsPage() {
           ) : staff.length === 0 ? (
             <p className="text-sm text-gray-400 py-4 text-center">No staff members yet</p>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-gray-100">
               {staff.map((s) => (
-                <div key={s.id} className="flex items-center justify-between py-2.5 border-b border-gray-100 last:border-0">
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">{s.name}</p>
-                    <p className="text-xs text-gray-400">{s.email}</p>
-                  </div>
-                  <span className="inline-flex items-center rounded px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-600">
-                    {s.role}
-                  </span>
+                <div key={s.id} className="py-2.5">
+                  {confirmRemoveId === s.id ? (
+                    <div className="flex items-center justify-between bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
+                      <p className="text-sm text-red-700">Remove <strong>{s.name}</strong>?</p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setConfirmRemoveId(null)}
+                          className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => { void removeStaff(s.id); }}
+                          disabled={removingId === s.id}
+                          className="text-xs font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 px-3 py-1 rounded-md transition-colors"
+                        >
+                          {removingId === s.id ? 'Removing…' : 'Remove'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-900">{s.name}</p>
+                        <p className="text-xs text-gray-400">{s.email}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center rounded px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-600">
+                          {s.role}
+                        </span>
+                        {user?.role === 'WHOLESALER' && (
+                          <button
+                            onClick={() => setConfirmRemoveId(s.id)}
+                            className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors"
+                            title="Remove staff member"
+                          >
+                            <IconTrash size={15} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
