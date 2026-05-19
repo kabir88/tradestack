@@ -17,9 +17,6 @@ importers:
 
   apps/api:
     dependencies:
-      '@kicksvault/types':
-        specifier: workspace:*
-        version: link:../../packages/types
       '@supabase/supabase-js':
         specifier: ^2.39.0
         version: 2.105.4
