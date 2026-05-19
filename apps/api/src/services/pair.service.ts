@@ -99,6 +99,41 @@ const SORT_MAP: Record<string, { column: string; ascending: boolean }> = {
   days_held_desc_legacy: { column: 'daysHeld',    ascending: false },
 };
 
+async function upsertCustomEntry(tenantId: string, variantName: string): Promise<string> {
+  const brandSlug = `custom-${tenantId.slice(0, 8)}`;
+
+  let { data: brand } = await supabase.from('brand').select('id').eq('slug', brandSlug).maybeSingle();
+  if (!brand) {
+    const { data: t } = await supabase.from('tenant').select('name').eq('id', tenantId).single();
+    const { data: created } = await supabase.from('brand')
+      .insert({ name: `Custom (${(t as { name: string } | null)?.name ?? 'Tenant'})`, slug: brandSlug })
+      .select('id').single();
+    brand = created as { id: string };
+  }
+  if (!brand) throw new Error('Failed to create brand');
+
+  let { data: model } = await supabase.from('model').select('id').eq('brandId', (brand as { id: string }).id).eq('name', 'Default').maybeSingle();
+  if (!model) {
+    const { data: created } = await supabase.from('model')
+      .insert({ brandId: (brand as { id: string }).id, name: 'Default', silhouette: 'Custom', skuBase: 'CUSTOM' })
+      .select('id').single();
+    model = created as { id: string };
+  }
+  if (!model) throw new Error('Failed to create model');
+
+  let { data: colorway } = await supabase.from('colorway').select('id').eq('modelId', (model as { id: string }).id).eq('name', variantName).maybeSingle();
+  if (!colorway) {
+    const officialSku = `${brandSlug}-${variantName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}`;
+    const { data: created } = await supabase.from('colorway')
+      .insert({ modelId: (model as { id: string }).id, name: variantName, officialSku, releaseYear: String(new Date().getFullYear()) })
+      .select('id').single();
+    colorway = created as { id: string };
+  }
+  if (!colorway) throw new Error('Failed to create colorway');
+
+  return (colorway as { id: string }).id;
+}
+
 export const pairService = {
   async list(tenantId: string, filters: ListPairsFilters) {
     const page = Math.max(1, filters.page ?? 1);
@@ -265,22 +300,31 @@ export const pairService = {
   },
 
   async create(tenantId: string, userId: string, data: {
-    colorwayId: string; sourceId: string; sizeUs: number; sizeUk?: number; sizeEu?: number;
+    colorwayId?: string; variantName?: string;
+    sourceId: string; sizeUs: number; sizeUk?: number; sizeEu?: number;
     conditionGrade: string; conditionScore: number; boxIncluded?: boolean; extraLaces?: boolean;
     conditionNotes?: string; costPrice: number; askingPrice: number; acquiredAt?: string;
   }) {
     const { data: source } = await supabase.from('source').select('id').eq('id', data.sourceId).eq('tenantId', tenantId).maybeSingle();
     if (!source) throw appError('Source not found', 404, 'NOT_FOUND');
 
-    const { data: colorway } = await supabase.from('colorway').select('id').eq('id', data.colorwayId).maybeSingle();
-    if (!colorway) throw appError('Colorway not found', 404, 'NOT_FOUND');
+    let resolvedColorwayId: string;
+    if (data.colorwayId) {
+      const { data: colorway } = await supabase.from('colorway').select('id').eq('id', data.colorwayId).maybeSingle();
+      if (!colorway) throw appError('Colorway not found', 404, 'NOT_FOUND');
+      resolvedColorwayId = data.colorwayId;
+    } else if (data.variantName) {
+      resolvedColorwayId = await upsertCustomEntry(tenantId, data.variantName);
+    } else {
+      throw appError('Either colorwayId or variantName is required', 422, 'VALIDATION_ERROR');
+    }
 
-    const internalRef = await generateInternalRef(tenantId, data.colorwayId, data.sizeUs);
+    const internalRef = await generateInternalRef(tenantId, resolvedColorwayId, data.sizeUs);
 
     const { data: created, error } = await supabase
       .from('pair')
       .insert({
-        tenantId, colorwayId: data.colorwayId, sourceId: data.sourceId, internalRef,
+        tenantId, colorwayId: resolvedColorwayId, sourceId: data.sourceId, internalRef,
         sizeUs: data.sizeUs, sizeUk: data.sizeUk ?? null, sizeEu: data.sizeEu ?? null,
         conditionGrade: data.conditionGrade, conditionScore: data.conditionScore,
         boxIncluded: data.boxIncluded ?? true, extraLaces: data.extraLaces ?? true,

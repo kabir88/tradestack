@@ -54,9 +54,18 @@ router.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = req.body as Record<string, unknown>;
-      const required = ['colorwayId', 'sourceId', 'sizeUs', 'conditionGrade', 'conditionScore', 'costPrice', 'askingPrice'];
-      const missing = required.filter((k) => body[k] === undefined);
 
+      // Require either colorwayId (sneaker mode) or variantName (generic mode)
+      if (!body['colorwayId'] && !body['variantName']) {
+        res.status(422).json({
+          success: false,
+          error: 'Either colorwayId or variantName is required',
+          code: 'VALIDATION_ERROR',
+        });
+        return;
+      }
+      const baseRequired = ['sourceId', 'conditionGrade', 'conditionScore', 'costPrice', 'askingPrice'];
+      const missing = baseRequired.filter((k) => body[k] === undefined);
       if (missing.length) {
         res.status(422).json({
           success: false,
@@ -67,9 +76,10 @@ router.post(
       }
 
       const pair = await pairService.create(req.tenant.id, req.user.id, {
-        colorwayId:     String(body['colorwayId']),
+        colorwayId:     body['colorwayId'] !== undefined ? String(body['colorwayId']) : undefined,
+        variantName:    body['variantName'] !== undefined ? String(body['variantName']) : undefined,
         sourceId:       String(body['sourceId']),
-        sizeUs:         Number(body['sizeUs']),
+        sizeUs:         body['sizeUs'] !== undefined ? Number(body['sizeUs']) : 1,
         sizeUk:         body['sizeUk'] !== undefined ? Number(body['sizeUk']) : undefined,
         sizeEu:         body['sizeEu'] !== undefined ? Number(body['sizeEu']) : undefined,
         conditionGrade: String(body['conditionGrade']),

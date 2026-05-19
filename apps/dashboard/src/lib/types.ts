@@ -16,7 +16,7 @@ export interface PairColorway {
   id: string;
   name: string;
   officialSku: string;
-  model: { name: string; brand: { name: string } };
+  model: { name: string; brand: { name: string; slug: string } };
 }
 
 export interface PairRow {

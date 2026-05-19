@@ -4,11 +4,10 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { PhotoUploader } from '@/components/inventory/PhotoUploader';
-import { Step1Sneaker, type Step1Data } from './Step1Sneaker';
+import { Step1Item, type Step1Data } from './Step1Item';
 import { Step2Condition, type Step2Data } from './Step2Condition';
+import { useSchema } from '@/lib/schema';
 import type { PairPhoto } from '@/lib/types';
-
-const STEPS = ['Sneaker', 'Condition', 'Photos'];
 
 function today() {
   return new Date().toISOString().split('T')[0]!;
@@ -16,21 +15,33 @@ function today() {
 
 export function AddPairWizard() {
   const router = useRouter();
+  const schema = useSchema();
+  const isSneakerMode = schema.variant_name === 'Colorway';
+
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [createdPairId, setCreatedPairId] = useState<string | null>(null);
   const [createdRef, setCreatedRef] = useState('');
 
-  const [step1, setStep1] = useState<Step1Data>({ brandId: '', modelId: '', colorwayId: '', sizeUs: '' });
+  const [step1, setStep1] = useState<Step1Data>({
+    brandId: '', modelId: '', colorwayId: '',
+    variantName: '', attributes: {},
+    sizeUs: '',
+  });
   const [step2, setStep2] = useState<Step2Data>({
     conditionGrade: '', conditionScore: 0, conditionNotes: '',
     boxIncluded: true, extraLaces: true, sourceId: '',
     acquiredAt: today(), costPrice: '', askingPrice: '',
   });
 
+  const STEPS = [schema.item_name, 'Condition', 'Photos'];
+
   function canAdvance() {
-    if (step === 0) return Boolean(step1.colorwayId && step1.sizeUs);
+    if (step === 0) {
+      if (isSneakerMode) return Boolean(step1.colorwayId && step1.sizeUs);
+      return Boolean(step1.variantName.trim());
+    }
     if (step === 1) return Boolean(step2.conditionGrade && step2.sourceId && step2.costPrice && step2.askingPrice);
     return true;
   }
@@ -39,10 +50,9 @@ export function AddPairWizard() {
     setError('');
     setSubmitting(true);
     try {
-      const pair = await api.post<{ id: string; internalRef: string }>('/inventory/pairs', {
-        colorwayId: step1.colorwayId,
+      const payload: Record<string, unknown> = {
         sourceId: step2.sourceId,
-        sizeUs: parseFloat(step1.sizeUs),
+        sizeUs: isSneakerMode ? parseFloat(step1.sizeUs) : 1,
         conditionGrade: step2.conditionGrade,
         conditionScore: step2.conditionScore,
         conditionNotes: step2.conditionNotes || undefined,
@@ -51,12 +61,20 @@ export function AddPairWizard() {
         acquiredAt: step2.acquiredAt || undefined,
         costPrice: parseFloat(step2.costPrice),
         askingPrice: parseFloat(step2.askingPrice),
-      });
+      };
+
+      if (isSneakerMode) {
+        payload.colorwayId = step1.colorwayId;
+      } else {
+        payload.variantName = step1.variantName.trim();
+      }
+
+      const pair = await api.post<{ id: string; internalRef: string }>('/inventory/pairs', payload);
       setCreatedPairId(pair.id);
       setCreatedRef(pair.internalRef);
       setStep(2);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to create pair');
+      setError(err instanceof ApiError ? err.message : 'Failed to create item');
     } finally {
       setSubmitting(false);
     }
@@ -92,14 +110,14 @@ export function AddPairWizard() {
 
       {/* Step content */}
       <div className="bg-white rounded-xl border border-gray-200 p-6 mb-5">
-        {step === 0 && <Step1Sneaker data={step1} onChange={setStep1} />}
+        {step === 0 && <Step1Item data={step1} onChange={setStep1} />}
         {step === 1 && <Step2Condition data={step2} onChange={setStep2} />}
         {step === 2 && createdPairId && (
           <div className="space-y-5">
             <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center">
-              <p className="text-xs text-emerald-600 font-medium mb-1">Pair added to vault</p>
+              <p className="text-xs text-emerald-600 font-medium mb-1">{schema.item_name} added to vault</p>
               <p className="text-2xl font-bold font-mono text-emerald-700 tracking-wide">{createdRef}</p>
-              <p className="text-xs text-emerald-600 mt-1">Print this ref and attach to the box</p>
+              <p className="text-xs text-emerald-600 mt-1">Print this ref and attach to the item</p>
             </div>
             <div>
               <p className="text-sm font-medium text-gray-700 mb-3">Add photos (optional)</p>
@@ -129,7 +147,7 @@ export function AddPairWizard() {
               onClick={handleNext}
               className="px-5 py-2.5 text-sm font-medium bg-[#D97706] hover:bg-[#B45309] disabled:opacity-50 text-white rounded-md transition-colors"
             >
-              {submitting ? 'Saving…' : step === 1 ? 'Add to vault' : `Next: ${STEPS[step + 1]}`}
+              {submitting ? 'Saving…' : step === 1 ? `Add to vault` : `Next: ${STEPS[step + 1]}`}
             </button>
           </>
         ) : (
@@ -138,7 +156,7 @@ export function AddPairWizard() {
             onClick={() => router.push(`/inventory/${createdPairId ?? ''}`)}
             className="ml-auto px-5 py-2.5 text-sm font-medium bg-[#D97706] hover:bg-[#B45309] text-white rounded-md transition-colors"
           >
-            View pair →
+            View {schema.item_name.toLowerCase()} →
           </button>
         )}
       </div>

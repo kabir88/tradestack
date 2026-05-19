@@ -87,8 +87,11 @@ function PairRow({
   searchTerm?: string;
 }) {
   const cover  = pair.photos.find((p) => p.isAuthPhoto) ?? pair.photos[0];
-  const brand  = pair.colorway.model.brand.name;
-  const model  = pair.colorway.model.name;
+  const isCustom = pair.colorway.model.brand.slug?.startsWith('custom-') ?? false;
+  const displayName = isCustom
+    ? pair.colorway.name
+    : `${pair.colorway.model.brand.name} ${pair.colorway.model.name}`;
+  const displaySub = isCustom ? '' : pair.colorway.name;
   const market = pair._computed.latestMarketPrice;
   const profit = pair._computed.unrealisedProfit;
   const gradeCls = GRADE_CONFIG[pair.conditionGrade] ?? 'bg-gray-100 text-gray-600';
@@ -132,11 +135,13 @@ function PairRow({
         )}
         <div className="min-w-0">
           <p className="text-sm font-medium text-gray-900 truncate">
-            {searchTerm ? highlight(`${brand} ${model}`, searchTerm) : `${brand} ${model}`}
+            {searchTerm ? highlight(displayName, searchTerm) : displayName}
           </p>
-          <p className="text-xs text-gray-500 truncate">
-            {searchTerm ? highlight(pair.colorway.name, searchTerm) : pair.colorway.name}
-          </p>
+          {displaySub && (
+            <p className="text-xs text-gray-500 truncate">
+              {searchTerm ? highlight(displaySub, searchTerm) : displaySub}
+            </p>
+          )}
           <p className="text-xs text-gray-400 font-mono mt-0.5">
             {searchTerm ? highlight(pair.internalRef, searchTerm) : pair.internalRef}
           </p>
