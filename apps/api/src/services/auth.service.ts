@@ -1,5 +1,6 @@
 import { supabase, createAnonClient, adminAuth } from '../lib/supabase';
 import type { AppError } from '../middleware/error';
+import type { ProductSchema } from '../types/kicksvault.types';
 
 function appError(message: string, statusCode: number, code: string): AppError {
   const err = new Error(message) as AppError;
@@ -17,6 +18,7 @@ export const authService = {
     ownerName: string;
     email: string;
     password: string;
+    productSchema?: ProductSchema;
   }) {
     if (!/^[a-z0-9-]+$/.test(data.slug)) {
       throw appError('Slug must be lowercase letters, numbers, and hyphens only', 422, 'VALIDATION_ERROR');
@@ -51,6 +53,10 @@ export const authService = {
 
     const tenant = tenantData as { id: string; slug: string; name: string };
 
+    if (data.productSchema) {
+      await supabase.from('tenant').update({ productSchema: data.productSchema }).eq('id', tenant.id);
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: session, error: sessionError } = await (createAnonClient().auth as any).signInWithPassword({
       email: data.email,
@@ -72,6 +78,7 @@ export const authService = {
         tenantId: tenant.id,
         tenantSlug: tenant.slug,
         tenantName: tenant.name,
+        productSchema: data.productSchema ?? null,
       },
     };
   },
@@ -94,7 +101,7 @@ export const authService = {
       throw appError('User not found or inactive', 401, 'UNAUTHORIZED');
     }
 
-    const tenant = user.tenant as { id: string; slug: string; name: string; isActive: boolean };
+    const tenant = user.tenant as { id: string; slug: string; name: string; isActive: boolean; productSchema?: ProductSchema };
     if (!tenant.isActive) throw appError('Account is inactive', 403, 'TENANT_INACTIVE');
 
     await supabase.from('user').update({ lastLoginAt: new Date().toISOString() }).eq('id', user.id as string);
@@ -110,6 +117,7 @@ export const authService = {
         tenantId: tenant.id,
         tenantSlug: tenant.slug,
         tenantName: tenant.name,
+        productSchema: tenant.productSchema ?? null,
       },
     };
   },

@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import { Topbar } from '@/components/layout/Topbar';
-import { getUser } from '@/lib/auth';
+import { getUser, setUser } from '@/lib/auth';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { IconLock, IconPlus, IconTrash, IconX, IconChevronLeft, IconPencil, IconSend } from '@tabler/icons-react';
-import { PERMISSION_GROUPS, PRESETS, getPresetLabel, type Permission } from '@kicksvault/types';
-import type { PresetKey } from '@kicksvault/types';
+import { AlertTriangle } from 'lucide-react';
+import { PERMISSION_GROUPS, PRESETS, getPresetLabel, DEFAULT_SCHEMA, type Permission } from '@kicksvault/types';
+import type { PresetKey, ProductSchema } from '@kicksvault/types';
+import SchemaEditor from '@/components/ui/schema-editor';
 
 interface StaffUser {
   id: string;
@@ -359,6 +361,9 @@ export default function SettingsPage() {
   const [editingStaff, setEditingStaff] = useState<StaffUser | null>(null);
   const [resendingIds, setResendingIds] = useState<Set<string>>(new Set());
 
+  const [productSchema, setProductSchema] = useState<ProductSchema>(user?.productSchema ?? DEFAULT_SCHEMA);
+  const [savingSchema, setSavingSchema] = useState(false);
+
   const [twilioNumber, setTwilioNumber] = useState('');
   const [savingWhatsApp, setSavingWhatsApp] = useState(false);
 
@@ -413,6 +418,20 @@ export default function SettingsPage() {
       toastError(err instanceof ApiError ? err.message : 'Failed to send test');
     } finally {
       setSavingWhatsApp(false);
+    }
+  }
+
+  async function saveSchema() {
+    setSavingSchema(true);
+    try {
+      await api.patch('/auth/schema', { productSchema });
+      const currentUser = getUser();
+      if (currentUser) setUser({ ...currentUser, productSchema });
+      success('Product schema saved');
+    } catch (err) {
+      toastError(err instanceof ApiError ? err.message : 'Failed to save schema');
+    } finally {
+      setSavingSchema(false);
     }
   }
 
@@ -495,6 +514,33 @@ export default function SettingsPage() {
             </button>
           </div>
         </section>
+
+        {/* Product schema */}
+        {user?.role === 'WHOLESALER' && (
+          <section className="bg-white rounded-xl border border-gray-200 p-5">
+            <h2 className="text-sm font-semibold text-[#111827] mb-1">Product schema</h2>
+            <p className="text-xs text-gray-500 mb-4">Define how your inventory items are named, graded, and photographed.</p>
+
+            <div className="bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-3 flex items-start gap-2.5 mb-4">
+              <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-800 leading-relaxed">
+                Changing condition grades or attribute names will affect how existing inventory is displayed. Existing items keep their stored values — only the labels and options shown here will change.
+              </p>
+            </div>
+
+            <SchemaEditor schema={productSchema} onChange={setProductSchema} />
+
+            <div className="mt-5 pt-4 border-t border-gray-100">
+              <button
+                onClick={() => { void saveSchema(); }}
+                disabled={savingSchema}
+                className="bg-[#D97706] hover:bg-[#B45309] text-white text-sm font-medium px-5 py-2.5 rounded-md transition-colors disabled:opacity-50"
+              >
+                {savingSchema ? 'Saving…' : 'Save schema'}
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* Staff */}
         {user?.role === 'WHOLESALER' && (

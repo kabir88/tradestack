@@ -10,6 +10,7 @@ import {
 import { PairStatusBadge } from './PairStatusBadge';
 import type { PairRow, Pagination } from '@/lib/types';
 import type { ColumnKey } from './ColumnVisibilityPopover';
+import { getSchema } from '@/lib/schema';
 
 export type GroupByKey = 'none' | 'brand' | 'model' | 'status' | 'colorway';
 
@@ -203,7 +204,7 @@ function buildGridCols(visible: ColumnKey[]): string {
 }
 
 function GroupSection({
-  title, pairs, value, visible, selectedIds, onToggleId, onToggleGroup, searchTerm,
+  title, pairs, value, visible, selectedIds, onToggleId, onToggleGroup, searchTerm, itemNamePlural,
 }: {
   title: string;
   pairs: PairRow[];
@@ -213,6 +214,7 @@ function GroupSection({
   onToggleId: (id: string) => void;
   onToggleGroup: (ids: string[]) => void;
   searchTerm?: string;
+  itemNamePlural: string;
 }) {
   const allSelected = pairs.every((p) => selectedIds.includes(p.id));
   const fmt = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 });
@@ -227,7 +229,7 @@ function GroupSection({
           className="w-3.5 h-3.5 accent-[#D97706]"
         />
         <span className="text-sm font-semibold text-gray-700">{title}</span>
-        <span className="text-xs text-gray-400">{pairs.length} pairs</span>
+        <span className="text-xs text-gray-400">{pairs.length} {itemNamePlural.toLowerCase()}</span>
         <span className="text-xs text-gray-400 ml-auto">{fmt.format(value)}</span>
       </div>
       {pairs.map((pair) => (
@@ -248,6 +250,10 @@ export function PairTable({
   pairs, pagination, loading, error, sort, onSort, visibleColumns, groupBy,
   selectedIds, onSelectIds, onPageChange, onPerPageChange, perPage, searchTerm,
 }: Props) {
+  const schema = getSchema();
+  const itemName = schema.item_name;
+  const itemNamePlural = schema.item_name_plural;
+
   const allSelected = pairs.length > 0 && pairs.every((p) => selectedIds.includes(p.id));
   const someSelected = selectedIds.length > 0;
 
@@ -332,9 +338,9 @@ export function PairTable({
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 text-amber-400"><path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/><path d="M8 9V7a3 3 0 0 1 6 0v2"/></svg>
         </div>
         <h3 className="text-gray-900 font-medium mb-1">
-          {searchTerm ? `No pairs found for "${searchTerm}"` : 'No pairs found'}
+          {searchTerm ? `No ${itemNamePlural.toLowerCase()} found for "${searchTerm}"` : `No ${itemNamePlural.toLowerCase()} found`}
         </h3>
-        <p className="text-gray-500 text-sm mb-5">Try adjusting your filters or add your first pair</p>
+        <p className="text-gray-500 text-sm mb-5">Try adjusting your filters or add your first {itemName.toLowerCase()}</p>
         {searchTerm && (
           <p className="text-xs text-gray-400">Try a different search term or clear filters</p>
         )}
@@ -360,7 +366,7 @@ export function PairTable({
             />
           </div>
           <button className="flex items-center gap-1 text-left" onClick={() => handleSortClick('sneaker')}>
-            Sneaker
+            {itemName}
           </button>
           {visibleColumns.includes('size')      && <button className="flex items-center gap-1 text-left" onClick={() => handleSortClick('size')}>Size <SortIcon col="size" currentSort={sort} /></button>}
           {visibleColumns.includes('grade')     && <span>Grade</span>}
@@ -387,6 +393,7 @@ export function PairTable({
               onToggleId={toggleId}
               onToggleGroup={toggleGroup}
               searchTerm={searchTerm}
+              itemNamePlural={itemNamePlural}
             />
           ))
         ) : (
@@ -408,7 +415,7 @@ export function PairTable({
         <div className="flex items-center justify-between mt-4 flex-wrap gap-3">
           <div className="flex items-center gap-3">
             <p className="text-sm text-gray-500">
-              Showing {((pagination.page - 1) * perPage) + 1}–{Math.min(pagination.page * perPage, pagination.total)} of {pagination.total} pairs
+              Showing {((pagination.page - 1) * perPage) + 1}–{Math.min(pagination.page * perPage, pagination.total)} of {pagination.total} {itemNamePlural.toLowerCase()}
             </p>
             <select
               value={perPage}

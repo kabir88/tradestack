@@ -3,32 +3,58 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
+import { ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { setToken, setUser, type StoredUser } from '@/lib/auth';
 import BeamsBackground from '@/components/ui/beams-background';
+import SchemaEditor from '@/components/ui/schema-editor';
+import type { ProductSchema } from '@kicksvault/types';
+import { SCHEMA_PRESETS, SCHEMA_PRESET_META, DEFAULT_SCHEMA } from '@kicksvault/types';
 
 interface RegisterResponse {
   token: string;
   user: StoredUser;
 }
 
+type PresetKey = keyof typeof SCHEMA_PRESETS;
+
+// Step indicator
+function StepDots({ step }: { step: number }) {
+  return (
+    <div className="flex items-center justify-center gap-2 mb-7">
+      {[1, 2, 3].map(n => (
+        <div
+          key={n}
+          className={`rounded-full transition-all ${
+            n === step ? 'w-6 h-1.5 bg-[#D97706]' : n < step ? 'w-1.5 h-1.5 bg-[#D97706]/60' : 'w-1.5 h-1.5 bg-white/20'
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default function RegisterPage() {
   const router = useRouter();
+  const [step, setStep] = useState(1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Step 1 fields
   const [form, setForm] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    password: '',
-    tenantName: '',
-    tenantSlug: '',
+    firstName: '', lastName: '', email: '', password: '', tenantName: '', tenantSlug: '',
   });
+
+  // Step 2 — preset selection
+  const [selectedPreset, setSelectedPreset] = useState<PresetKey>('sneakers');
+
+  // Step 3 — schema customisation
+  const [schema, setSchema] = useState<ProductSchema>(DEFAULT_SCHEMA);
 
   function set(field: keyof typeof form) {
     return (e: React.ChangeEvent<HTMLInputElement>) =>
-      setForm((prev) => ({ ...prev, [field]: e.target.value }));
+      setForm(prev => ({ ...prev, [field]: e.target.value }));
   }
 
   function slugify(name: string): string {
@@ -37,11 +63,31 @@ export default function RegisterPage() {
 
   function handleNameChange(e: React.ChangeEvent<HTMLInputElement>) {
     const name = e.target.value;
-    setForm((prev) => ({
+    setForm(prev => ({
       ...prev,
       tenantName: name,
       tenantSlug: prev.tenantSlug === slugify(prev.tenantName) ? slugify(name) : prev.tenantSlug,
     }));
+  }
+
+  function handlePresetSelect(key: PresetKey) {
+    setSelectedPreset(key);
+    setSchema(SCHEMA_PRESETS[key]);
+  }
+
+  function goNext(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    if (step === 1) {
+      setStep(2);
+    } else if (step === 2) {
+      setStep(3);
+    }
+  }
+
+  function goBack() {
+    setError('');
+    setStep(prev => prev - 1);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -55,9 +101,10 @@ export default function RegisterPage() {
         ownerName: `${form.firstName} ${form.lastName}`.trim(),
         email: form.email,
         password: form.password,
+        productSchema: schema,
       });
       setToken(data.token);
-      setUser(data.user);
+      setUser({ ...data.user, productSchema: schema });
       router.push('/inventory');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Registration failed');
@@ -75,7 +122,7 @@ export default function RegisterPage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
-        className="w-full max-w-[400px]"
+        className="w-full max-w-[460px]"
         style={{
           background: 'rgba(255,255,255,0.04)',
           border: '0.5px solid rgba(217,119,6,0.3)',
@@ -85,7 +132,7 @@ export default function RegisterPage() {
         }}
       >
         {/* Logo */}
-        <div className="flex justify-center mb-7">
+        <div className="flex justify-center mb-5">
           <div className="w-10 h-10 bg-[#D97706] rounded-xl flex items-center justify-center">
             <svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
               <path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/>
@@ -94,8 +141,7 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <h2 className="text-xl font-semibold text-white mb-1 text-center">Create your vault</h2>
-        <p className="text-sm text-white/40 mb-7 text-center">Set up your wholesale business</p>
+        <StepDots step={step} />
 
         {error && (
           <div className="rounded-lg px-4 py-3 mb-5 text-sm text-red-300" style={{ background: 'rgba(239,68,68,0.12)', border: '0.5px solid rgba(239,68,68,0.3)' }}>
@@ -103,94 +149,157 @@ export default function RegisterPage() {
           </div>
         )}
 
-        <form onSubmit={(e) => { void handleSubmit(e); }} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={labelClass}>First name</label>
-              <input type="text" required value={form.firstName} onChange={set('firstName')} className={inputClass} />
-            </div>
-            <div>
-              <label className={labelClass}>Last name</label>
-              <input type="text" required value={form.lastName} onChange={set('lastName')} className={inputClass} />
-            </div>
-          </div>
+        <AnimatePresence mode="wait">
 
-          <div>
-            <label className={labelClass}>Business name</label>
-            <input
-              type="text"
-              required
-              value={form.tenantName}
-              onChange={handleNameChange}
-              placeholder="Lagos Kicks Co."
-              className={inputClass}
-            />
-          </div>
+          {/* ── Step 1: Business info ─────────────────────── */}
+          {step === 1 && (
+            <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}>
+              <h2 className="text-xl font-semibold text-white mb-1 text-center">Create your vault</h2>
+              <p className="text-sm text-white/40 mb-7 text-center">Set up your wholesale business</p>
 
-          <div>
-            <label className={labelClass}>Vault URL slug</label>
-            <div
-              className="flex items-center rounded-[10px] overflow-hidden transition-all border border-white/[0.12] focus-within:border-[#D97706] focus-within:ring-2 focus-within:ring-[#D97706]/20"
-              style={{ background: 'rgba(255,255,255,0.06)' }}
-            >
-              <span className="px-3 py-3 text-white/30 text-sm border-r border-white/[0.12] select-none whitespace-nowrap">
-                kicksvault.co/
-              </span>
-              <input
-                type="text"
-                required
-                pattern="[a-z0-9\-]+"
-                value={form.tenantSlug}
-                onChange={set('tenantSlug')}
-                placeholder="lagos-kicks"
-                className="flex-1 px-3 py-3 text-sm text-white bg-transparent outline-none placeholder:text-white/30"
-              />
-            </div>
-            <p className="text-xs text-white/30 mt-1.5">Lowercase letters, numbers and hyphens only</p>
-          </div>
+              <form onSubmit={goNext} className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={labelClass}>First name</label>
+                    <input type="text" required value={form.firstName} onChange={set('firstName')} className={inputClass} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Last name</label>
+                    <input type="text" required value={form.lastName} onChange={set('lastName')} className={inputClass} />
+                  </div>
+                </div>
 
-          <div>
-            <label className={labelClass}>Email</label>
-            <input
-              type="email"
-              required
-              value={form.email}
-              onChange={set('email')}
-              placeholder="you@example.com"
-              className={inputClass}
-            />
-          </div>
+                <div>
+                  <label className={labelClass}>Business name</label>
+                  <input
+                    type="text" required value={form.tenantName}
+                    onChange={handleNameChange}
+                    placeholder="Lagos Kicks Co."
+                    className={inputClass}
+                  />
+                </div>
 
-          <div>
-            <label className={labelClass}>Password</label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={form.password}
-              onChange={set('password')}
-              placeholder="Min 8 characters"
-              className={inputClass}
-            />
-          </div>
+                <div>
+                  <label className={labelClass}>Vault URL slug</label>
+                  <div
+                    className="flex items-center rounded-[10px] overflow-hidden transition-all border border-white/[0.12] focus-within:border-[#D97706] focus-within:ring-2 focus-within:ring-[#D97706]/20"
+                    style={{ background: 'rgba(255,255,255,0.06)' }}
+                  >
+                    <span className="px-3 py-3 text-white/30 text-sm border-r border-white/[0.12] select-none whitespace-nowrap">
+                      kicksvault.co/
+                    </span>
+                    <input
+                      type="text" required pattern="[a-z0-9\-]+"
+                      value={form.tenantSlug} onChange={set('tenantSlug')}
+                      placeholder="lagos-kicks"
+                      className="flex-1 px-3 py-3 text-sm text-white bg-transparent outline-none placeholder:text-white/30"
+                    />
+                  </div>
+                  <p className="text-xs text-white/30 mt-1.5">Lowercase letters, numbers and hyphens only</p>
+                </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 text-white font-medium rounded-[10px] py-3 text-sm transition-colors mt-1"
-          >
-            {loading ? 'Creating vault…' : 'Create vault'}
-          </button>
-        </form>
+                <div>
+                  <label className={labelClass}>Email</label>
+                  <input type="email" required value={form.email} onChange={set('email')} placeholder="you@example.com" className={inputClass} />
+                </div>
 
-        <div className="mt-6 pt-5" style={{ borderTop: '0.5px solid rgba(255,255,255,0.08)' }}>
-          <p className="text-sm text-center text-white/40">
-            Already have a vault?{' '}
-            <Link href="/login" className="text-[#D97706] font-medium hover:text-[#F59E0B] transition-colors">
-              Sign in
-            </Link>
-          </p>
-        </div>
+                <div>
+                  <label className={labelClass}>Password</label>
+                  <input type="password" required minLength={8} value={form.password} onChange={set('password')} placeholder="Min 8 characters" className={inputClass} />
+                </div>
+
+                <button type="submit" className="w-full bg-[#D97706] hover:bg-[#B45309] text-white font-medium rounded-[10px] py-3 text-sm transition-colors flex items-center justify-center gap-2 mt-1">
+                  Next <ChevronRight size={15} />
+                </button>
+              </form>
+
+              <div className="mt-6 pt-5" style={{ borderTop: '0.5px solid rgba(255,255,255,0.08)' }}>
+                <p className="text-sm text-center text-white/40">
+                  Already have a vault?{' '}
+                  <Link href="/login" className="text-[#D97706] font-medium hover:text-[#F59E0B] transition-colors">Sign in</Link>
+                </p>
+              </div>
+            </motion.div>
+          )}
+
+          {/* ── Step 2: Category preset ───────────────────── */}
+          {step === 2 && (
+            <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}>
+              <h2 className="text-xl font-semibold text-white mb-1 text-center">What do you sell?</h2>
+              <p className="text-sm text-white/40 mb-6 text-center">Pick a preset — you can customise everything next.</p>
+
+              <form onSubmit={goNext}>
+                <div className="grid grid-cols-2 gap-2.5 mb-6">
+                  {(Object.keys(SCHEMA_PRESETS) as PresetKey[]).map(key => {
+                    const meta = SCHEMA_PRESET_META[key];
+                    const selected = selectedPreset === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => handlePresetSelect(key)}
+                        className={`relative rounded-xl p-3.5 text-left transition-all ${
+                          selected
+                            ? 'border-[#D97706] bg-[#D97706]/10'
+                            : 'border-white/[0.12] bg-white/[0.04] hover:border-white/30'
+                        }`}
+                        style={{ border: `0.5px solid ${selected ? '#D97706' : 'rgba(255,255,255,0.12)'}` }}
+                      >
+                        {selected && (
+                          <span className="absolute top-2 right-2 w-4 h-4 bg-[#D97706] rounded-full flex items-center justify-center">
+                            <Check size={10} className="text-white" strokeWidth={3} />
+                          </span>
+                        )}
+                        <p className="text-sm font-medium text-white mb-0.5">{meta.label}</p>
+                        <p className="text-xs text-white/40 leading-relaxed">{meta.description}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex gap-3">
+                  <button type="button" onClick={goBack} className="flex items-center gap-1.5 px-4 py-3 rounded-[10px] text-sm font-medium text-white/60 hover:text-white transition-colors" style={{ background: 'rgba(255,255,255,0.06)', border: '0.5px solid rgba(255,255,255,0.12)' }}>
+                    <ChevronLeft size={15} /> Back
+                  </button>
+                  <button type="submit" className="flex-1 bg-[#D97706] hover:bg-[#B45309] text-white font-medium rounded-[10px] py-3 text-sm transition-colors flex items-center justify-center gap-2">
+                    Customise <ChevronRight size={15} />
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          )}
+
+          {/* ── Step 3: Schema customiser ─────────────────── */}
+          {step === 3 && (
+            <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}>
+              <h2 className="text-xl font-semibold text-white mb-1 text-center">Customise your schema</h2>
+              <p className="text-sm text-white/40 mb-5 text-center">Fine-tune fields, grades, and photos. You can edit this any time in settings.</p>
+
+              <div
+                className="rounded-xl p-4 mb-5 overflow-y-auto"
+                style={{ background: 'rgba(255,255,255,0.04)', border: '0.5px solid rgba(255,255,255,0.10)', maxHeight: '340px' }}
+              >
+                <SchemaEditor schema={schema} onChange={setSchema} compact />
+              </div>
+
+              <form onSubmit={(e) => { void handleSubmit(e); }}>
+                <div className="flex gap-3">
+                  <button type="button" onClick={goBack} className="flex items-center gap-1.5 px-4 py-3 rounded-[10px] text-sm font-medium text-white/60 hover:text-white transition-colors" style={{ background: 'rgba(255,255,255,0.06)', border: '0.5px solid rgba(255,255,255,0.12)' }}>
+                    <ChevronLeft size={15} /> Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="flex-1 bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 text-white font-medium rounded-[10px] py-3 text-sm transition-colors"
+                  >
+                    {loading ? 'Creating vault…' : 'Create vault'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          )}
+
+        </AnimatePresence>
       </motion.div>
     </BeamsBackground>
   );

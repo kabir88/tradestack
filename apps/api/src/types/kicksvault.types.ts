@@ -97,6 +97,38 @@ export interface JwtClaims {
   exp: number;
 }
 
+export interface SchemaAttribute {
+  key: string;
+  label: string;
+  type: 'text' | 'number' | 'select';
+  options?: string[];
+  required: boolean;
+}
+
+export interface SchemaConditionGrade {
+  value: string;
+  label: string;
+  desc: string;
+  score: number;
+}
+
+export interface SchemaPhotoAngle {
+  key: string;
+  label: string;
+  required: boolean;
+}
+
+export interface ProductSchema {
+  item_name: string;
+  item_name_plural: string;
+  variant_name: string;
+  variant_name_plural: string;
+  has_authentication: boolean;
+  attributes: SchemaAttribute[];
+  condition_grades: SchemaConditionGrade[];
+  photo_angles: SchemaPhotoAngle[];
+}
+
 export type BuyerTier = 'STANDARD' | 'VIP' | 'WHOLESALE';
 
 export interface Buyer {

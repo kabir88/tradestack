@@ -6,12 +6,13 @@ import { requireRole } from '../middleware/rbac';
 import { authService } from '../services/auth.service';
 import { buyerAuthService } from '../services/buyer-auth.service';
 import { supabase, createAnonClient, adminAuth } from '../lib/supabase';
+import type { ProductSchema } from '../types/kicksvault.types';
 
 const router: IRouter = Router();
 
 router.post('/register-tenant', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { businessName, slug, ownerName, email, password } = req.body as Record<string, unknown>;
+    const { businessName, slug, ownerName, email, password, productSchema } = req.body as Record<string, unknown>;
 
     if (!businessName || !slug || !ownerName || !email || !password) {
       res.status(422).json({
@@ -28,6 +29,7 @@ router.post('/register-tenant', async (req: Request, res: Response, next: NextFu
       ownerName: String(ownerName),
       email: String(email),
       password: String(password),
+      productSchema: typeof productSchema === 'object' && productSchema !== null ? productSchema as ProductSchema : undefined,
     });
 
     res.status(201).json({ success: true, data: result });
@@ -423,7 +425,7 @@ router.post('/set-password', async (req: Request, res: Response, next: NextFunct
       .update({ lastLoginAt: new Date().toISOString() })
       .eq('id', authUser.id);
 
-    const tenant = dbUser.tenant as { id: string; slug: string; name: string };
+    const tenant = dbUser.tenant as { id: string; slug: string; name: string; productSchema?: ProductSchema };
     res.json({
       success: true,
       data: {
@@ -437,10 +439,34 @@ router.post('/set-password', async (req: Request, res: Response, next: NextFunct
           tenantId: tenant.id,
           tenantSlug: tenant.slug,
           tenantName: tenant.name,
+          productSchema: tenant.productSchema ?? null,
         },
       },
     });
   } catch (err) { next(err); }
 });
+
+// PATCH /v1/auth/schema — update tenant product schema (WHOLESALER only)
+router.patch(
+  '/schema',
+  authMiddleware, tenantMiddleware, requireRole('WHOLESALER'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { productSchema } = req.body as { productSchema?: unknown };
+
+      if (typeof productSchema !== 'object' || productSchema === null) {
+        res.status(422).json({ success: false, error: 'productSchema must be an object', code: 'VALIDATION_ERROR' });
+        return;
+      }
+
+      await supabase
+        .from('tenant')
+        .update({ productSchema: productSchema as ProductSchema, updatedAt: new Date().toISOString() })
+        .eq('id', req.tenant.id);
+
+      res.json({ success: true, data: { productSchema } });
+    } catch (err) { next(err); }
+  },
+);
 
 export default router;

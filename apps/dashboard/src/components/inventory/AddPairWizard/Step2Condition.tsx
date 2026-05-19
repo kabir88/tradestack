@@ -2,18 +2,7 @@
 
 import { useState } from 'react';
 import { useSources } from '@/hooks/useSources';
-
-const GRADES = [
-  { value: 'DS',   label: 'DS',   desc: 'Deadstock — unworn, original box' },
-  { value: 'VNDS', label: 'VNDS', desc: 'Near deadstock — tried on only' },
-  { value: '9/10', label: '9/10', desc: 'Excellent — minimal wear' },
-  { value: '8/10', label: '8/10', desc: 'Very good — light creasing' },
-  { value: '7/10', label: '7/10', desc: 'Good — visible wear, no damage' },
-];
-
-const GRADE_SCORES: Record<string, number> = {
-  DS: 100, VNDS: 95, '9/10': 90, '8/10': 80, '7/10': 70, '6/10': 60, '5/10': 50,
-};
+import { useSchema } from '@/lib/schema';
 
 const SOURCE_TYPES = ['IMPORTER', 'OVERSEAS_CONTACT', 'LOCAL_RESELLER', 'AUCTION_LOT', 'DIRECT_BRAND', 'OTHER'];
 
@@ -58,6 +47,10 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 }
 
 export function Step2Condition({ data, onChange }: Props) {
+  const schema = useSchema();
+  const grades = schema.condition_grades;
+  const gradeScores: Record<string, number> = Object.fromEntries(grades.map(g => [g.value, g.score]));
+
   const { sources, createSource } = useSources();
   const [showNewSource, setShowNewSource] = useState(false);
   const [newSourceName, setNewSourceName] = useState('');
@@ -69,7 +62,7 @@ export function Step2Condition({ data, onChange }: Props) {
   }
 
   function selectGrade(grade: string) {
-    onChange({ ...data, conditionGrade: grade, conditionScore: GRADE_SCORES[grade] ?? 80 });
+    onChange({ ...data, conditionGrade: grade, conditionScore: gradeScores[grade] ?? 80 });
   }
 
   async function handleCreateSource() {
@@ -98,7 +91,7 @@ export function Step2Condition({ data, onChange }: Props) {
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-2">Condition grade</label>
         <div className="space-y-2">
-          {GRADES.map((g) => (
+          {grades.map((g) => (
             <button
               key={g.value}
               type="button"

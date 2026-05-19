@@ -1,3 +1,5 @@
+import type { ProductSchema } from '@kicksvault/types';
+
 const TOKEN_KEY = 'kv_token';
 const USER_KEY = 'kv_user';
 
@@ -10,6 +12,7 @@ export interface StoredUser {
   tenantId: string;
   tenantSlug: string;
   tenantName: string;
+  productSchema?: ProductSchema | null;
 }
 
 export function getToken(): string | null {

@@ -13,13 +13,14 @@ datasource db {
 // ─── PLATFORM ────────────────────────────────────────────
 
 model Tenant {
-  id          String   @id @default(uuid())
-  slug        String   @unique
-  name        String
-  plan        Plan     @default(FREE)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String   @id @default(uuid())
+  slug          String   @unique
+  name          String
+  plan          Plan     @default(FREE)
+  isActive      Boolean  @default(true)
+  productSchema Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   users          User[]
   pairs          Pair[]
