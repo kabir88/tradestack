@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { setToken, setUser, type StoredUser } from '@/lib/auth';
+import AuthShell from '@/components/ui/auth-shell';
 
 interface ExchangeResult {
   accessToken: string;
@@ -30,8 +31,6 @@ function ResetPasswordContent() {
 
   useEffect(() => {
     async function extractTokens() {
-      // Case 1: hash fragment — Supabase implicit flow
-      // URL: /reset-password#access_token=xxx&refresh_token=xxx&type=recovery
       const hash = window.location.hash.slice(1);
       if (hash) {
         const params = new URLSearchParams(hash);
@@ -45,8 +44,6 @@ function ResetPasswordContent() {
         }
       }
 
-      // Case 2: token_hash query param — Supabase PKCE-lite flow
-      // URL: /reset-password?token_hash=xxx&type=recovery
       const tokenHash = searchParams.get('token_hash');
       if (tokenHash) {
         try {
@@ -103,7 +100,11 @@ function ResetPasswordContent() {
     return (
       <div className="text-center space-y-4">
         <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-red-500"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-red-500">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
         </div>
         <h2 className="text-lg font-semibold text-gray-900">Reset link problem</h2>
         <p className="text-sm text-gray-500">{error}</p>
@@ -166,13 +167,15 @@ function ResetPasswordContent() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={
-      <div className="text-center py-4">
-        <div className="w-8 h-8 border-2 border-[#D97706] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-sm text-gray-500">Loading…</p>
-      </div>
-    }>
-      <ResetPasswordContent />
-    </Suspense>
+    <AuthShell>
+      <Suspense fallback={
+        <div className="text-center py-4">
+          <div className="w-8 h-8 border-2 border-[#D97706] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-sm text-gray-500">Loading…</p>
+        </div>
+      }>
+        <ResetPasswordContent />
+      </Suspense>
+    </AuthShell>
   );
 }

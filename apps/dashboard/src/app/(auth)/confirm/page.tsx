@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { setToken, setUser, type StoredUser } from '@/lib/auth';
+import AuthShell from '@/components/ui/auth-shell';
 
 interface ExchangeResult {
   accessToken: string;
@@ -30,8 +31,6 @@ function ConfirmContent() {
 
   useEffect(() => {
     async function extractTokens() {
-      // Case 1: hash fragment from Supabase implicit flow
-      // URL: /confirm#access_token=xxx&refresh_token=xxx&type=invite
       const hash = window.location.hash.slice(1);
       if (hash) {
         const params = new URLSearchParams(hash);
@@ -45,8 +44,6 @@ function ConfirmContent() {
         }
       }
 
-      // Case 2: token_hash query param (Supabase OTP/PKCE-lite flow)
-      // URL: /confirm?token_hash=xxx&type=invite
       const tokenHash = searchParams.get('token_hash');
       if (tokenHash) {
         try {
@@ -93,7 +90,7 @@ function ConfirmContent() {
   if (stage === 'loading') {
     return (
       <div className="text-center py-4">
-        <div className="w-8 h-8 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <div className="w-8 h-8 border-2 border-[#D97706] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
         <p className="text-sm text-gray-500">Verifying your invite…</p>
       </div>
     );
@@ -103,7 +100,11 @@ function ConfirmContent() {
     return (
       <div className="text-center space-y-4">
         <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-red-500"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-red-500">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
         </div>
         <h2 className="text-lg font-semibold text-gray-900">Invite link problem</h2>
         <p className="text-sm text-gray-500">{error}</p>
@@ -136,7 +137,7 @@ function ConfirmContent() {
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
             placeholder="At least 8 characters"
             autoFocus
           />
@@ -148,14 +149,14 @@ function ConfirmContent() {
             required
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
             placeholder="Repeat your password"
           />
         </div>
         <button
           type="submit"
           disabled={submitting}
-          className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-medium rounded-lg py-2.5 text-sm transition-colors"
+          className="w-full bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 text-white font-medium rounded-lg py-2.5 text-sm transition-colors"
         >
           {submitting ? 'Activating account…' : 'Activate account'}
         </button>
@@ -166,13 +167,15 @@ function ConfirmContent() {
 
 export default function ConfirmPage() {
   return (
-    <Suspense fallback={
-      <div className="text-center py-4">
-        <div className="w-8 h-8 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-sm text-gray-500">Loading…</p>
-      </div>
-    }>
-      <ConfirmContent />
-    </Suspense>
+    <AuthShell>
+      <Suspense fallback={
+        <div className="text-center py-4">
+          <div className="w-8 h-8 border-2 border-[#D97706] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-sm text-gray-500">Loading…</p>
+        </div>
+      }>
+        <ConfirmContent />
+      </Suspense>
+    </AuthShell>
   );
 }

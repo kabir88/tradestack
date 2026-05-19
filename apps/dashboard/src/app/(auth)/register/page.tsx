@@ -3,8 +3,10 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { motion } from 'motion/react';
 import { api, ApiError } from '@/lib/api';
 import { setToken, setUser, type StoredUser } from '@/lib/auth';
+import BeamsBackground from '@/components/ui/beams-background';
 
 interface RegisterResponse {
   token: string;
@@ -64,112 +66,132 @@ export default function RegisterPage() {
     }
   }
 
+  const inputClass = 'w-full rounded-[10px] px-3.5 py-3 text-sm text-white outline-none transition-all bg-white/[0.06] border border-white/[0.12] placeholder:text-white/30 focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20';
+  const labelClass = 'block text-xs font-medium text-white/60 mb-1.5';
+
   return (
-    <>
-      <h2 className="text-xl font-semibold text-gray-900 mb-1">Create your vault</h2>
-      <p className="text-sm text-gray-500 mb-6">Set up your wholesale business</p>
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-4">
-          {error}
+    <BeamsBackground>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: 'easeOut' }}
+        className="w-full max-w-[400px]"
+        style={{
+          background: 'rgba(255,255,255,0.04)',
+          border: '0.5px solid rgba(217,119,6,0.3)',
+          backdropFilter: 'blur(24px)',
+          borderRadius: '16px',
+          padding: '40px 36px',
+        }}
+      >
+        {/* Logo */}
+        <div className="flex justify-center mb-7">
+          <div className="w-10 h-10 bg-[#D97706] rounded-xl flex items-center justify-center">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+              <path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/>
+              <path d="M8 9V7a3 3 0 0 1 6 0v2"/>
+            </svg>
+          </div>
         </div>
-      )}
 
-      <form onSubmit={(e) => { void handleSubmit(e); }} className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
+        <h2 className="text-xl font-semibold text-white mb-1 text-center">Create your vault</h2>
+        <p className="text-sm text-white/40 mb-7 text-center">Set up your wholesale business</p>
+
+        {error && (
+          <div className="rounded-lg px-4 py-3 mb-5 text-sm text-red-300" style={{ background: 'rgba(239,68,68,0.12)', border: '0.5px solid rgba(239,68,68,0.3)' }}>
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={(e) => { void handleSubmit(e); }} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelClass}>First name</label>
+              <input type="text" required value={form.firstName} onChange={set('firstName')} className={inputClass} />
+            </div>
+            <div>
+              <label className={labelClass}>Last name</label>
+              <input type="text" required value={form.lastName} onChange={set('lastName')} className={inputClass} />
+            </div>
+          </div>
+
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">First name</label>
+            <label className={labelClass}>Business name</label>
             <input
               type="text"
               required
-              value={form.firstName}
-              onChange={set('firstName')}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
+              value={form.tenantName}
+              onChange={handleNameChange}
+              placeholder="Lagos Kicks Co."
+              className={inputClass}
             />
           </div>
+
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Last name</label>
+            <label className={labelClass}>Vault URL slug</label>
+            <div
+              className="flex items-center rounded-[10px] overflow-hidden transition-all border border-white/[0.12] focus-within:border-[#D97706] focus-within:ring-2 focus-within:ring-[#D97706]/20"
+              style={{ background: 'rgba(255,255,255,0.06)' }}
+            >
+              <span className="px-3 py-3 text-white/30 text-sm border-r border-white/[0.12] select-none whitespace-nowrap">
+                kicksvault.co/
+              </span>
+              <input
+                type="text"
+                required
+                pattern="[a-z0-9\-]+"
+                value={form.tenantSlug}
+                onChange={set('tenantSlug')}
+                placeholder="lagos-kicks"
+                className="flex-1 px-3 py-3 text-sm text-white bg-transparent outline-none placeholder:text-white/30"
+              />
+            </div>
+            <p className="text-xs text-white/30 mt-1.5">Lowercase letters, numbers and hyphens only</p>
+          </div>
+
+          <div>
+            <label className={labelClass}>Email</label>
             <input
-              type="text"
+              type="email"
               required
-              value={form.lastName}
-              onChange={set('lastName')}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
+              value={form.email}
+              onChange={set('email')}
+              placeholder="you@example.com"
+              className={inputClass}
             />
           </div>
-        </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Business name</label>
-          <input
-            type="text"
-            required
-            value={form.tenantName}
-            onChange={handleNameChange}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
-            placeholder="Lagos Kicks Co."
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Vault URL slug</label>
-          <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-[#D97706] focus-within:border-[#D97706]">
-            <span className="px-3 py-2.5 bg-gray-50 text-gray-400 text-sm border-r border-gray-300 select-none">
-              kicksvault.co/
-            </span>
+          <div>
+            <label className={labelClass}>Password</label>
             <input
-              type="text"
+              type="password"
               required
-              pattern="[a-z0-9\-]+"
-              value={form.tenantSlug}
-              onChange={set('tenantSlug')}
-              className="flex-1 px-3 py-2.5 text-sm focus:outline-none"
-              placeholder="lagos-kicks"
+              minLength={8}
+              value={form.password}
+              onChange={set('password')}
+              placeholder="Min 8 characters"
+              className={inputClass}
             />
           </div>
-          <p className="text-xs text-gray-400 mt-1">Lowercase letters, numbers and hyphens only</p>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 text-white font-medium rounded-[10px] py-3 text-sm transition-colors mt-1"
+          >
+            {loading ? 'Creating vault…' : 'Create vault'}
+          </button>
+        </form>
+
+        <div className="mt-6 pt-5" style={{ borderTop: '0.5px solid rgba(255,255,255,0.08)' }}>
+          <p className="text-sm text-center text-white/40">
+            Already have a vault?{' '}
+            <Link href="/login" className="text-[#D97706] font-medium hover:text-[#F59E0B] transition-colors">
+              Sign in
+            </Link>
+          </p>
         </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-          <input
-            type="email"
-            required
-            value={form.email}
-            onChange={set('email')}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
-            placeholder="you@example.com"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-          <input
-            type="password"
-            required
-            minLength={8}
-            value={form.password}
-            onChange={set('password')}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
-            placeholder="Min 8 characters"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 text-white font-medium rounded-lg py-2.5 text-sm transition-colors mt-2"
-        >
-          {loading ? 'Creating vault…' : 'Create vault'}
-        </button>
-      </form>
-
-      <p className="text-sm text-center text-gray-500 mt-6">
-        Already have a vault?{' '}
-        <Link href="/login" className="text-[#D97706] font-medium hover:underline">
-          Sign in
-        </Link>
-      </p>
-    </>
+      </motion.div>
+    </BeamsBackground>
   );
 }

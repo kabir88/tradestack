@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
+import AuthShell from '@/components/ui/auth-shell';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -26,27 +27,29 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <div className="text-center space-y-4">
-        <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-[#D97706]">
-            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-            <polyline points="22,6 12,13 2,6" />
-          </svg>
+      <AuthShell>
+        <div className="text-center space-y-4">
+          <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-[#D97706]">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+              <polyline points="22,6 12,13 2,6" />
+            </svg>
+          </div>
+          <h2 className="text-lg font-semibold text-gray-900">Check your email</h2>
+          <p className="text-sm text-gray-500 leading-relaxed">
+            If <strong className="text-gray-700">{email}</strong> is registered, a reset link is on its way.
+            Check your inbox — it expires in 1 hour.
+          </p>
+          <Link href="/login" className="inline-block text-sm text-[#D97706] font-medium hover:underline mt-2">
+            Back to sign in
+          </Link>
         </div>
-        <h2 className="text-lg font-semibold text-gray-900">Check your email</h2>
-        <p className="text-sm text-gray-500 leading-relaxed">
-          If <strong className="text-gray-700">{email}</strong> is registered, a reset link is on its way.
-          Check your inbox — it expires in 1 hour.
-        </p>
-        <Link href="/login" className="inline-block text-sm text-[#D97706] font-medium hover:underline mt-2">
-          Back to sign in
-        </Link>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <>
+    <AuthShell>
       <h2 className="text-xl font-semibold text-gray-900 mb-1">Forgot your password?</h2>
       <p className="text-sm text-gray-500 mb-6">
         Enter your email and we&apos;ll send a reset link.
@@ -85,6 +88,6 @@ export default function ForgotPasswordPage() {
           Back to sign in
         </Link>
       </p>
-    </>
+    </AuthShell>
   );
 }
