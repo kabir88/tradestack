@@ -87,10 +87,10 @@ BEGIN
   SELECT
     u.tenant_id::text,
     u.role::text,
-    COALESCE(u.permissions, '{}')
+    COALESCE(u.permissions, ARRAY[]::text[])
   INTO user_tenant_id, user_role, user_permissions
   FROM public."user" u
-  WHERE u.id = (event->>'user_id')::uuid;
+  WHERE u.id = event->>'user_id';
 
   IF user_tenant_id IS NOT NULL THEN
     claims := jsonb_set(claims, '{tenant_id}',  to_jsonb(user_tenant_id));

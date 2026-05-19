@@ -5,7 +5,7 @@ import { buyerAuthMiddleware } from '../middleware/buyer-auth';
 import { authMiddleware } from '../middleware/auth';
 import { tenantMiddleware } from '../middleware/tenant';
 import { requirePermission } from '../middleware/rbac';
-import { PERM } from '@kicksvault/types';
+import { PERM } from '../lib/permissions';
 import type { AppError } from '../middleware/error';
 import { initializeTransaction } from '../lib/paystack';
 import { whatsappService } from '../services/whatsapp.service';

@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import type { UserRole } from '../types/kicksvault.types';
-import { hasPermission, type Permission } from '@kicksvault/types';
+import { hasPermission, type Permission } from '../lib/permissions';
 
 export function requireRole(...roles: UserRole[]) {
   return (req: Request, res: Response, next: NextFunction): void => {

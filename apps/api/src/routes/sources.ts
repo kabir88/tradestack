@@ -3,7 +3,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { authMiddleware } from '../middleware/auth';
 import { tenantMiddleware } from '../middleware/tenant';
 import { requirePermission } from '../middleware/rbac';
-import { PERM } from '@kicksvault/types';
+import { PERM } from '../lib/permissions';
 import { supabase } from '../lib/supabase';
 
 const router: IRouter = Router();

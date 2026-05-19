@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { authMiddleware } from '../middleware/auth';
 import { tenantMiddleware } from '../middleware/tenant';
 import { requirePermission } from '../middleware/rbac';
-import { PERM } from '@kicksvault/types';
+import { PERM } from '../lib/permissions';
 
 const router: IRouter = Router();
 

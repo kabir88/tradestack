@@ -4,7 +4,7 @@ import multer from 'multer';
 import { authMiddleware } from '../middleware/auth';
 import { tenantMiddleware } from '../middleware/tenant';
 import { requirePermission } from '../middleware/rbac';
-import { PERM } from '@kicksvault/types';
+import { PERM } from '../lib/permissions';
 import { photoService } from '../services/photo.service';
 import type { PhotoAngle } from '../types/kicksvault.types';
 
