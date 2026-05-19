@@ -5,7 +5,7 @@ import { Topbar } from '@/components/layout/Topbar';
 import { getUser } from '@/lib/auth';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
-import { IconLock, IconPlus, IconTrash, IconX, IconChevronLeft, IconPencil } from '@tabler/icons-react';
+import { IconLock, IconPlus, IconTrash, IconX, IconChevronLeft, IconPencil, IconSend } from '@tabler/icons-react';
 import { PERMISSION_GROUPS, PRESETS, getPresetLabel, type Permission } from '@kicksvault/types';
 import type { PresetKey } from '@kicksvault/types';
 
@@ -357,6 +357,7 @@ export default function SettingsPage() {
   const [loadingStaff, setLoadingStaff] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [editingStaff, setEditingStaff] = useState<StaffUser | null>(null);
+  const [resendingIds, setResendingIds] = useState<Set<string>>(new Set());
 
   const [twilioNumber, setTwilioNumber] = useState('');
   const [savingWhatsApp, setSavingWhatsApp] = useState(false);
@@ -375,6 +376,18 @@ export default function SettingsPage() {
 
   // Load staff on mount
   useState(() => { void loadStaff(); });
+
+  async function resendInvite(staffId: string) {
+    setResendingIds((prev) => new Set(prev).add(staffId));
+    try {
+      await api.post(`/auth/resend-invite/${staffId}`, {});
+      success('Invitation resent');
+    } catch (err) {
+      toastError(err instanceof ApiError ? err.message : 'Failed to resend invitation');
+    } finally {
+      setResendingIds((prev) => { const next = new Set(prev); next.delete(staffId); return next; });
+    }
+  }
 
   async function saveProfile() {
     setSavingProfile(true);
@@ -545,6 +558,20 @@ export default function SettingsPage() {
                           </td>
                           <td className="py-3">
                             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                              {!isActive && (
+                                <button
+                                  onClick={() => { void resendInvite(s.id); }}
+                                  disabled={resendingIds.has(s.id)}
+                                  className="p-1.5 text-gray-400 hover:text-[#D97706] hover:bg-amber-50 rounded-md transition-colors disabled:opacity-40"
+                                  title="Resend invitation"
+                                >
+                                  {resendingIds.has(s.id) ? (
+                                    <span className="w-3.5 h-3.5 border border-current border-t-transparent rounded-full animate-spin inline-block" />
+                                  ) : (
+                                    <IconSend size={14} />
+                                  )}
+                                </button>
+                              )}
                               <button
                                 onClick={() => setEditingStaff(s)}
                                 className="p-1.5 text-gray-400 hover:text-[#D97706] hover:bg-amber-50 rounded-md transition-colors"

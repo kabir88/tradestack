@@ -273,6 +273,89 @@ router.post('/exchange-invite', async (req: Request, res: Response, next: NextFu
   } catch (err) { next(err); }
 });
 
+// POST /v1/auth/forgot-password — send a password reset email
+router.post('/forgot-password', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email } = req.body as Record<string, unknown>;
+    if (!email) {
+      res.status(422).json({ success: false, error: 'email is required', code: 'VALIDATION_ERROR' });
+      return;
+    }
+    const dashboardUrl = (process.env['DASHBOARD_URL'] ?? 'https://kicksvault-dashboard.vercel.app').replace(/\/$/, '');
+    const client = createAnonClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (client.auth as any).resetPasswordForEmail(String(email), {
+      redirectTo: `${dashboardUrl}/reset-password`,
+    });
+    // Always 200 to avoid email enumeration
+    res.json({ success: true, data: { message: 'If an account exists, a reset link has been sent.' } });
+  } catch (err) { next(err); }
+});
+
+// POST /v1/auth/exchange-reset — exchange a password-reset token_hash for session tokens
+router.post('/exchange-reset', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { tokenHash } = req.body as Record<string, unknown>;
+    if (!tokenHash) {
+      res.status(422).json({ success: false, error: 'tokenHash is required', code: 'VALIDATION_ERROR' });
+      return;
+    }
+    const client = createAnonClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (client.auth as any).verifyOtp({ token_hash: String(tokenHash), type: 'recovery' }) as {
+      data: { session: { access_token: string; refresh_token: string } | null };
+      error: { message: string } | null;
+    };
+    if (error || !data.session) {
+      res.status(401).json({ success: false, error: error?.message ?? 'Invalid or expired reset link', code: 'UNAUTHORIZED' });
+      return;
+    }
+    res.json({ success: true, data: { accessToken: data.session.access_token, refreshToken: data.session.refresh_token } });
+  } catch (err) { next(err); }
+});
+
+// POST /v1/auth/resend-invite/:id — resend invite email to a pending staff member (WHOLESALER only)
+router.post(
+  '/resend-invite/:id',
+  authMiddleware, tenantMiddleware, requireRole('WHOLESALER'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+      const { data: target } = await supabase
+        .from('user')
+        .select('id, email, role, lastLoginAt')
+        .eq('id', id)
+        .eq('tenantId', req.tenant.id)
+        .maybeSingle();
+
+      if (!target) {
+        res.status(404).json({ success: false, error: 'Staff member not found', code: 'NOT_FOUND' });
+        return;
+      }
+      if ((target as { role: string }).role !== 'STAFF') {
+        res.status(403).json({ success: false, error: 'Cannot resend invite to the account owner', code: 'FORBIDDEN' });
+        return;
+      }
+      if ((target as { lastLoginAt: string | null }).lastLoginAt) {
+        res.status(409).json({ success: false, error: 'Staff member has already accepted the invite', code: 'ALREADY_ACCEPTED' });
+        return;
+      }
+
+      const dashboardUrl = (process.env['DASHBOARD_URL'] ?? 'https://kicksvault-dashboard.vercel.app').replace(/\/$/, '');
+      const { error } = await adminAuth.admin.inviteUserByEmail(
+        (target as { email: string }).email,
+        { redirectTo: `${dashboardUrl}/confirm` },
+      );
+      if (error) {
+        res.status(422).json({ success: false, error: error.message, code: 'VALIDATION_ERROR' });
+        return;
+      }
+
+      res.json({ success: true, data: { message: 'Invitation resent' } });
+    } catch (err) { next(err); }
+  },
+);
+
 // POST /v1/auth/set-password — staff completes invite by setting a password
 router.post('/set-password', async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -334,6 +417,11 @@ router.post('/set-password', async (req: Request, res: Response, next: NextFunct
       res.status(404).json({ success: false, error: 'User not found', code: 'NOT_FOUND' });
       return;
     }
+
+    await supabase
+      .from('user')
+      .update({ lastLoginAt: new Date().toISOString() })
+      .eq('id', authUser.id);
 
     const tenant = dbUser.tenant as { id: string; slug: string; name: string };
     res.json({
