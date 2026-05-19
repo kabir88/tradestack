@@ -49,7 +49,9 @@ export function CartDrawer({ open, onClose, tenantSlug }: Props) {
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {!items.length ? (
             <div className="text-center py-16 text-gray-400">
-              <p className="text-4xl mb-3">🛒</p>
+              <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 text-gray-400"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              </div>
               <p className="text-sm">Your cart is empty</p>
             </div>
           ) : (
@@ -59,7 +61,9 @@ export function CartDrawer({ open, onClose, tenantSlug }: Props) {
                   {item.photoUrl ? (
                     <Image src={item.photoUrl} alt={item.name} fill className="object-cover" sizes="64px" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-2xl">👟</div>
+                    <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-gray-300"><path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/><path d="M8 9V7a3 3 0 0 1 6 0v2"/></svg>
+                    </div>
                   )}
                 </div>
                 <div className="flex-1 min-w-0">

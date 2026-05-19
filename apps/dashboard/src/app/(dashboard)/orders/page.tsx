@@ -51,8 +51,8 @@ export default function OrdersPage() {
   return (
     <>
       <Topbar title="Orders" />
-      <main className="flex-1 p-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <main className="flex-1 p-4 md:p-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
           <StatCard label="Total orders" value={loading ? '—' : String(allOrders.length)} />
           <StatCard label="Pending" value={loading ? '—' : String(pendingCount)} color="text-[#D97706]" />
           <StatCard label="Paid" value={loading ? '—' : String(paidCount)} color="text-emerald-600" />
@@ -61,8 +61,8 @@ export default function OrdersPage() {
           )}
         </div>
 
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex gap-1 bg-gray-100 p-1 rounded-xl">
+        <div className="flex items-center justify-between mb-5 gap-3 flex-wrap">
+          <div className="flex gap-1 bg-gray-100 p-1 rounded-xl overflow-x-auto max-w-full shrink-0">
             {[
               { label: 'All', value: '' },
               { label: 'Pending', value: 'PENDING' },

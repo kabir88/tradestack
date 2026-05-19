@@ -126,7 +126,7 @@ function PairRow({
           />
         ) : (
           <div className="w-10 h-10 bg-amber-50 rounded-lg flex items-center justify-center shrink-0 border border-amber-100">
-            <span className="text-lg">👟</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 text-amber-400"><path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/><path d="M8 9V7a3 3 0 0 1 6 0v2"/></svg>
           </div>
         )}
         <div className="min-w-0">
@@ -329,7 +329,7 @@ export function PairTable({
     return (
       <div className="bg-white rounded-xl border border-gray-200 p-16 text-center">
         <div className="w-14 h-14 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span className="text-3xl">👟</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 text-amber-400"><path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/><path d="M8 9V7a3 3 0 0 1 6 0v2"/></svg>
         </div>
         <h3 className="text-gray-900 font-medium mb-1">
           {searchTerm ? `No pairs found for "${searchTerm}"` : 'No pairs found'}

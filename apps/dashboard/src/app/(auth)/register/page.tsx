@@ -84,7 +84,7 @@ export default function RegisterPage() {
               required
               value={form.firstName}
               onChange={set('firstName')}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
             />
           </div>
           <div>
@@ -94,7 +94,7 @@ export default function RegisterPage() {
               required
               value={form.lastName}
               onChange={set('lastName')}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
             />
           </div>
         </div>
@@ -106,14 +106,14 @@ export default function RegisterPage() {
             required
             value={form.tenantName}
             onChange={handleNameChange}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
             placeholder="Lagos Kicks Co."
           />
         </div>
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Vault URL slug</label>
-          <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-brand-500 focus-within:border-transparent">
+          <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-[#D97706] focus-within:border-[#D97706]">
             <span className="px-3 py-2.5 bg-gray-50 text-gray-400 text-sm border-r border-gray-300 select-none">
               kicksvault.co/
             </span>
@@ -137,7 +137,7 @@ export default function RegisterPage() {
             required
             value={form.email}
             onChange={set('email')}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
             placeholder="you@example.com"
           />
         </div>
@@ -150,7 +150,7 @@ export default function RegisterPage() {
             minLength={8}
             value={form.password}
             onChange={set('password')}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
             placeholder="Min 8 characters"
           />
         </div>
@@ -158,7 +158,7 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-medium rounded-lg py-2.5 text-sm transition-colors mt-2"
+          className="w-full bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 text-white font-medium rounded-lg py-2.5 text-sm transition-colors mt-2"
         >
           {loading ? 'Creating vault…' : 'Create vault'}
         </button>
@@ -166,7 +166,7 @@ export default function RegisterPage() {
 
       <p className="text-sm text-center text-gray-500 mt-6">
         Already have a vault?{' '}
-        <Link href="/login" className="text-brand-600 font-medium hover:underline">
+        <Link href="/login" className="text-[#D97706] font-medium hover:underline">
           Sign in
         </Link>
       </p>

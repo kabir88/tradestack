@@ -102,10 +102,12 @@ function ConfirmContent() {
   if (stage === 'error') {
     return (
       <div className="text-center space-y-4">
-        <p className="text-2xl">⚠️</p>
+        <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-red-500"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
         <h2 className="text-lg font-semibold text-gray-900">Invite link problem</h2>
         <p className="text-sm text-gray-500">{error}</p>
-        <a href="/login" className="inline-block text-sm text-brand-600 font-medium hover:underline">
+        <a href="/login" className="inline-block text-sm text-[#D97706] font-medium hover:underline">
           Go to login
         </a>
       </div>

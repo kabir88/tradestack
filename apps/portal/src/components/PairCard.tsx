@@ -34,7 +34,9 @@ export function PairCard({ pair, tenantSlug }: Props) {
             sizes="(max-width: 640px) 50vw, 33vw"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-4xl">👟</div>
+          <div className="w-full h-full flex items-center justify-center bg-gray-100">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-10 h-10 text-gray-300"><path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/><path d="M8 9V7a3 3 0 0 1 6 0v2"/></svg>
+          </div>
         )}
         {pair.isAuthenticated && (
           <div className="absolute top-2 left-2 bg-emerald-500 text-white rounded-full p-1">

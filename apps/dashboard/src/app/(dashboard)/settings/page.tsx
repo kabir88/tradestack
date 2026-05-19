@@ -421,7 +421,7 @@ export default function SettingsPage() {
   return (
     <>
       <Topbar title="Settings" />
-      <main className="flex-1 p-6 max-w-2xl space-y-6">
+      <main className="flex-1 p-4 md:p-6 max-w-2xl mx-auto space-y-6 w-full">
 
         {/* Business profile */}
         <section className="bg-white rounded-xl border border-gray-200 p-5">

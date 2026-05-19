@@ -104,7 +104,9 @@ function CheckoutContent() {
 
         {stage === 'done' ? (
           <div className="text-center py-12 space-y-5">
-            <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto text-3xl">✓</div>
+            <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8 text-emerald-600"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
             <div>
               <h2 className="text-xl font-bold text-gray-900 mb-1">Order placed!</h2>
               {orderId && (

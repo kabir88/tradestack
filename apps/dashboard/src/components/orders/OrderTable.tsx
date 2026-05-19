@@ -48,7 +48,9 @@ export function OrderTable({ orders, pagination, loading, error, onPageChange, o
   if (!orders.length) {
     return (
       <div className="bg-white rounded-xl border border-gray-200 p-14 text-center">
-        <p className="text-4xl mb-3">📋</p>
+        <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 text-gray-400"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+        </div>
         <h3 className="text-gray-900 font-medium mb-1">No orders yet</h3>
         <p className="text-gray-500 text-sm">Orders from your buyer portal will appear here</p>
       </div>

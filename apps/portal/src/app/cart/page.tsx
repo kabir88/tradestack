@@ -21,7 +21,7 @@ function CartContent() {
     <div className="min-h-screen bg-gray-50">
       <StorefrontHeader tenantName="Your Cart" tenantSlug={tenantSlug} />
 
-      <main className="max-w-2xl mx-auto px-4 py-5 pb-32">
+      <main className="max-w-screen-sm mx-auto px-4 py-5 pb-32">
         <Link
           href={`/?tenant=${tenantSlug}`}
           className="inline-flex items-center gap-1 text-sm text-gray-500 mb-5"
@@ -31,7 +31,9 @@ function CartContent() {
 
         {!items.length ? (
           <div className="text-center py-20">
-            <p className="text-5xl mb-4">🛒</p>
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8 text-gray-400"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            </div>
             <p className="text-gray-600 font-medium">Your cart is empty</p>
             <Link href={`/?tenant=${tenantSlug}`} className="mt-4 inline-block text-sm underline text-gray-900">
               Browse the catalogue
@@ -45,7 +47,9 @@ function CartContent() {
                   {item.photoUrl ? (
                     <Image src={item.photoUrl} alt={item.name} fill className="object-cover" sizes="64px" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-2xl">👟</div>
+                    <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-gray-300"><path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/><path d="M8 9V7a3 3 0 0 1 6 0v2"/></svg>
+                    </div>
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -63,17 +67,19 @@ function CartContent() {
       </main>
 
       {items.length > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-4 py-3 max-w-2xl mx-auto">
-          <div className="flex justify-between text-sm mb-3">
-            <span className="text-gray-500">{count} pair{count !== 1 ? 's' : ''}</span>
-            <span className="font-bold text-gray-900 text-base">{formatNGN(total)}</span>
+        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100">
+          <div className="max-w-screen-sm mx-auto px-4 py-3">
+            <div className="flex justify-between text-sm mb-3">
+              <span className="text-gray-500">{count} pair{count !== 1 ? 's' : ''}</span>
+              <span className="font-bold text-gray-900 text-base">{formatNGN(total)}</span>
+            </div>
+            <Link
+              href={`/checkout?tenant=${tenantSlug}`}
+              className="block w-full bg-gray-900 hover:bg-gray-800 text-white text-center font-bold py-4 rounded-2xl transition-colors"
+            >
+              Checkout
+            </Link>
           </div>
-          <Link
-            href={`/checkout?tenant=${tenantSlug}`}
-            className="block w-full bg-gray-900 hover:bg-gray-800 text-white text-center font-bold py-4 rounded-2xl transition-colors"
-          >
-            Checkout
-          </Link>
         </div>
       )}
     </div>

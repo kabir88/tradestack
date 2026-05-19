@@ -79,7 +79,9 @@ function PairDetailContent({ params }: PageProps) {
     return (
       <div className="min-h-screen flex items-center justify-center p-8 text-center">
         <div>
-          <p className="text-4xl mb-3">😕</p>
+          <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 text-gray-400"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
           <p className="text-gray-600">{error || 'Pair not found'}</p>
           <Link href={`/?tenant=${tenantSlug}`} className="mt-4 inline-block text-sm text-gray-900 underline">Back to catalogue</Link>
         </div>
@@ -93,7 +95,7 @@ function PairDetailContent({ params }: PageProps) {
     <div className="min-h-screen bg-white">
       <StorefrontHeader tenantName={tenant.name} tenantSlug={tenant.slug} />
 
-      <main className="max-w-2xl mx-auto">
+      <main className="max-w-screen-lg mx-auto">
         {/* Photo gallery */}
         <div className="relative aspect-square bg-gray-50">
           {photos.length ? (
@@ -115,23 +117,26 @@ function PairDetailContent({ params }: PageProps) {
                 <>
                   <button
                     onClick={() => setActivePhoto((a) => (a - 1 + photos.length) % photos.length)}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/80 rounded-full flex items-center justify-center shadow"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 bg-white/80 rounded-full flex items-center justify-center shadow"
+                    aria-label="Previous photo"
                   >
-                    <MdChevronLeft className="text-gray-700 text-xl" />
+                    <MdChevronLeft className="text-gray-700 text-2xl" />
                   </button>
                   <button
                     onClick={() => setActivePhoto((a) => (a + 1) % photos.length)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/80 rounded-full flex items-center justify-center shadow"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 bg-white/80 rounded-full flex items-center justify-center shadow"
+                    aria-label="Next photo"
                   >
-                    <MdChevronRight className="text-gray-700 text-xl" />
+                    <MdChevronRight className="text-gray-700 text-2xl" />
                   </button>
                   {/* Dots */}
-                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
+                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
                     {photos.map((_, i) => (
                       <button
                         key={i}
                         onClick={() => setActivePhoto(i)}
-                        className={`w-1.5 h-1.5 rounded-full transition-colors ${i === activePhoto ? 'bg-white' : 'bg-white/50'}`}
+                        className={`w-2 h-2 rounded-full transition-colors ${i === activePhoto ? 'bg-white' : 'bg-white/50'}`}
+                        aria-label={`Photo ${i + 1}`}
                       />
                     ))}
                   </div>
@@ -139,7 +144,9 @@ function PairDetailContent({ params }: PageProps) {
               )}
             </>
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-7xl">👟</div>
+            <div className="w-full h-full flex items-center justify-center bg-gray-100">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" className="w-20 h-20 text-gray-300"><path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/><path d="M8 9V7a3 3 0 0 1 6 0v2"/></svg>
+            </div>
           )}
         </div>
 
@@ -150,7 +157,7 @@ function PairDetailContent({ params }: PageProps) {
               <button
                 key={p.id}
                 onClick={() => setActivePhoto(i)}
-                className={`relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-colors ${i === activePhoto ? 'border-gray-900' : 'border-transparent'}`}
+                className={`relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-colors ${i === activePhoto ? 'border-[#D97706]' : 'border-transparent'}`}
               >
                 <Image src={p.url} alt="" fill className="object-cover" sizes="56px" />
               </button>
@@ -209,20 +216,22 @@ function PairDetailContent({ params }: PageProps) {
       </main>
 
       {/* Sticky CTA */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-4 py-3 max-w-2xl mx-auto">
-        <button
-          onClick={handleAddToCart}
-          disabled={added || pair.status !== 'AVAILABLE'}
-          className={`w-full py-4 rounded-2xl text-base font-bold transition-colors ${
-            added
-              ? 'bg-emerald-500 text-white'
-              : pair.status !== 'AVAILABLE'
-              ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-              : 'bg-gray-900 hover:bg-gray-800 text-white active:scale-[0.98]'
-          }`}
-        >
-          {added ? '✓ Added to cart' : pair.status !== 'AVAILABLE' ? 'Not available' : 'Add to cart'}
-        </button>
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100">
+        <div className="max-w-screen-lg mx-auto px-4 py-3">
+          <button
+            onClick={handleAddToCart}
+            disabled={added || pair.status !== 'AVAILABLE'}
+            className={`w-full py-4 rounded-2xl text-base font-bold transition-colors ${
+              added
+                ? 'bg-emerald-500 text-white'
+                : pair.status !== 'AVAILABLE'
+                ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                : 'bg-gray-900 hover:bg-gray-800 text-white active:scale-[0.98]'
+            }`}
+          >
+            {added ? '✓ Added to cart' : pair.status !== 'AVAILABLE' ? 'Not available' : 'Add to cart'}
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -51,9 +51,9 @@ export default function BuyersPage() {
   return (
     <>
       <Topbar title="Buyers" />
-      <main className="flex-1 p-6">
+      <main className="flex-1 p-4 md:p-6">
         {/* Stat cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
           <StatCard label="Total buyers" value={loading ? '—' : String(buyers.length)} />
           <StatCard label="VIP" value={loading ? '—' : String(vipCount)} color="text-[#D97706]" />
           {canViewFinancials && (

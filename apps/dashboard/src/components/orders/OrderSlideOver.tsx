@@ -152,7 +152,7 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
                 {items.map((item) => (
                   <div key={item.id} className="flex items-center gap-3 bg-gray-50 rounded-xl p-3">
                     <div className="w-10 h-10 bg-amber-50 rounded-lg flex items-center justify-center shrink-0">
-                      <span className="text-base">👟</span>
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 text-amber-400"><path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/><path d="M8 9V7a3 3 0 0 1 6 0v2"/></svg>
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium text-gray-900 truncate">

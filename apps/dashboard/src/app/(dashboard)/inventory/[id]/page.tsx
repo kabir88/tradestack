@@ -13,8 +13,8 @@ export default function PairDetailPage() {
     return (
       <>
         <Topbar title="Loading…" />
-        <main className="flex-1 p-6">
-          <div className="max-w-5xl mx-auto grid grid-cols-2 gap-6 animate-pulse">
+        <main className="flex-1 p-4 md:p-6">
+          <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 animate-pulse">
             <div className="aspect-square bg-gray-200 rounded-xl" />
             <div className="space-y-4">
               <div className="h-7 bg-gray-200 rounded w-3/4" />
@@ -46,7 +46,7 @@ export default function PairDetailPage() {
   return (
     <>
       <Topbar title={title} />
-      <main className="flex-1 p-6">
+      <main className="flex-1 p-4 md:p-6">
         <PairDetail pair={pair} />
       </main>
     </>

@@ -51,7 +51,9 @@ export function BuyerTable({ buyers, loading, error, onRowClick }: Props) {
   if (!buyers.length) {
     return (
       <div className="bg-white rounded-xl border border-gray-200 p-14 text-center">
-        <p className="text-4xl mb-3">👥</p>
+        <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 text-gray-400"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
         <h3 className="text-gray-900 font-medium mb-1">No buyers yet</h3>
         <p className="text-gray-500 text-sm">Buyers who order via your portal appear here, or add one manually</p>
       </div>
