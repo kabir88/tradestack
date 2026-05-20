@@ -7,8 +7,8 @@ function getResend() {
   return new Resend(key);
 }
 
-// Use onboarding@resend.dev until kicksvault.com domain is verified in Resend
-const FROM = 'KicksVault <onboarding@resend.dev>';
+// Use onboarding@resend.dev until tradestack.co domain is verified in Resend
+const FROM = 'TradeStack <onboarding@resend.dev>';
 
 function inviteHtml({
   name,
@@ -26,7 +26,7 @@ function inviteHtml({
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>You've been invited to KicksVault</title>
+  <title>You've been invited to TradeStack</title>
 </head>
 <body style="margin:0;padding:0;background:#F9FAFB;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#F9FAFB;padding:40px 16px;">
@@ -39,11 +39,11 @@ function inviteHtml({
             <td align="center" style="padding-bottom:32px;">
               <table cellpadding="0" cellspacing="0" role="presentation">
                 <tr>
-                  <td style="background:#D97706;border-radius:10px;width:40px;height:40px;text-align:center;vertical-align:middle;">
-                    <span style="font-size:20px;line-height:40px;">👟</span>
+                  <td style="background:#1A1A1A;border-radius:10px;width:40px;height:40px;text-align:center;vertical-align:middle;">
+                    <span style="font-size:20px;line-height:40px;">📦</span>
                   </td>
                   <td style="padding-left:10px;font-size:20px;font-weight:700;color:#111827;vertical-align:middle;">
-                    KicksVault
+                    Trade<span style="color:#D97706;">Stack</span>
                   </td>
                 </tr>
               </table>
@@ -59,7 +59,7 @@ function inviteHtml({
                 You're invited to join ${tenantName}
               </p>
               <p style="margin:0 0 28px;font-size:15px;color:#6B7280;line-height:1.6;">
-                <strong style="color:#374151;">${inviterName}</strong> has invited you to join their KicksVault
+                <strong style="color:#374151;">${inviterName}</strong> has invited you to join their TradeStack
                 workspace as a staff member. Accept the invitation below to set up your account and get started.
               </p>
 
@@ -95,7 +95,7 @@ function inviteHtml({
 
               <!-- Footer note -->
               <p style="margin:0;font-size:12px;color:#9CA3AF;line-height:1.6;">
-                This invitation was sent to you by ${tenantName} via KicksVault. If you weren't
+                This invitation was sent to you by ${tenantName} via TradeStack. If you weren't
                 expecting this, you can safely ignore this email. The link expires in 24 hours.
               </p>
             </td>
@@ -105,7 +105,7 @@ function inviteHtml({
           <tr>
             <td align="center" style="padding-top:24px;">
               <p style="margin:0;font-size:12px;color:#9CA3AF;">
-                © ${new Date().getFullYear()} KicksVault · Sneaker inventory management
+                © ${new Date().getFullYear()} TradeStack · Wholesale inventory management
               </p>
             </td>
           </tr>
@@ -128,7 +128,7 @@ export async function sendInviteEmail(params: {
   const { error } = await getResend().emails.send({
     from: FROM,
     to: params.to,
-    subject: `${params.inviterName} invited you to join ${params.tenantName} on KicksVault`,
+    subject: `${params.inviterName} invited you to join ${params.tenantName} on TradeStack`,
     html: inviteHtml(params),
   });
 

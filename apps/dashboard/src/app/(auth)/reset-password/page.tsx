@@ -119,7 +119,7 @@ function ResetPasswordContent() {
     <>
       <h2 className="text-xl font-semibold text-gray-900 mb-1">Set a new password</h2>
       <p className="text-sm text-gray-500 mb-6">
-        Choose a strong password for your KicksVault account.
+        Choose a strong password for your TradeStack account.
       </p>
 
       {error && (

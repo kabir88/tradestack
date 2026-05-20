@@ -132,7 +132,7 @@ export const authService = {
 
     if (existing) throw appError('A user with this email already exists in your account', 409, 'EMAIL_TAKEN');
 
-    const dashboardUrl = (process.env['DASHBOARD_URL'] ?? 'https://kicksvault-dashboard.vercel.app').replace(/\/$/, '');
+    const dashboardUrl = (process.env['DASHBOARD_URL'] ?? 'https://dashboard.tradestack.co').replace(/\/$/, '');
     const { data: authData, error } = await adminAuth.admin.inviteUserByEmail(data.email, {
       redirectTo: `${dashboardUrl}/confirm`,
     });

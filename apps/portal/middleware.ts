@@ -11,7 +11,7 @@ export function middleware(request: NextRequest) {
     hostname.startsWith('localhost');
 
   // querySlug always wins (works on Vercel preview URLs + localhost dev).
-  // Fall back to subdomain only on custom domains (e.g. store.kicksvault.com).
+  // Fall back to subdomain only on custom domains (e.g. store.tradestack.co).
   const querySlug = request.nextUrl.searchParams.get('tenant') ?? '';
   const tenantSlug = querySlug || (isSystemHost ? '' : subdomain);
 

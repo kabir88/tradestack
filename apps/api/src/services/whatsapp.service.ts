@@ -50,7 +50,7 @@ export const whatsappService = {
       `Your order has been placed with *${params.itemCount} pair${params.itemCount !== 1 ? 's' : ''}* totalling *${formatNGN(params.totalAmount)}*.\n\n` +
       `Order ref: \`${params.orderId.slice(0, 8).toUpperCase()}\`\n\n` +
       `Tap the link below to complete your payment:\n${params.paymentUrl}\n\n` +
-      `_KicksVault — your sneaker store_`;
+      `_TradeStack_`;
     await send(phone, message);
   },
 
@@ -64,7 +64,7 @@ export const whatsappService = {
       `Hi ${params.buyerName}, we've received your payment of *${formatNGN(params.totalAmount)}*.\n\n` +
       `Order ref: \`${params.orderId.slice(0, 8).toUpperCase()}\`\n\n` +
       `We'll be in touch shortly to arrange delivery. Thanks for shopping with us! 🙏\n\n` +
-      `_KicksVault_`;
+      `_TradeStack_`;
     await send(phone, message);
   },
 };

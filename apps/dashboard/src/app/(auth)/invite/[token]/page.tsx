@@ -95,12 +95,7 @@ export default function InvitePage() {
       >
         {/* Logo */}
         <div className="flex justify-center mb-7">
-          <div className="w-10 h-10 bg-[#D97706] rounded-xl flex items-center justify-center">
-            <svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-              <path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/>
-              <path d="M8 9V7a3 3 0 0 1 6 0v2"/>
-            </svg>
-          </div>
+          <img src="/logo-icon-dark.svg" alt="TradeStack" height={32} style={{ height: 32 }} />
         </div>
 
         {stage === 'loading' && (

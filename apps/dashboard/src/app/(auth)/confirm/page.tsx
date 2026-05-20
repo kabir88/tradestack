@@ -119,7 +119,7 @@ function ConfirmContent() {
     <>
       <h2 className="text-xl font-semibold text-gray-900 mb-1">Set your password</h2>
       <p className="text-sm text-gray-500 mb-6">
-        You&apos;ve been invited to KicksVault. Create a password to activate your account.
+        You&apos;ve been invited to TradeStack. Create a password to activate your account.
       </p>
 
       {error && (

@@ -283,7 +283,7 @@ router.post('/forgot-password', async (req: Request, res: Response, next: NextFu
       res.status(422).json({ success: false, error: 'email is required', code: 'VALIDATION_ERROR' });
       return;
     }
-    const dashboardUrl = (process.env['DASHBOARD_URL'] ?? 'https://kicksvault-dashboard.vercel.app').replace(/\/$/, '');
+    const dashboardUrl = (process.env['DASHBOARD_URL'] ?? 'https://dashboard.tradestack.co').replace(/\/$/, '');
     const client = createAnonClient();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (client.auth as any).resetPasswordForEmail(String(email), {
@@ -343,7 +343,7 @@ router.post(
         return;
       }
 
-      const dashboardUrl = (process.env['DASHBOARD_URL'] ?? 'https://kicksvault-dashboard.vercel.app').replace(/\/$/, '');
+      const dashboardUrl = (process.env['DASHBOARD_URL'] ?? 'https://dashboard.tradestack.co').replace(/\/$/, '');
       const { error } = await adminAuth.admin.inviteUserByEmail(
         (target as { email: string }).email,
         { redirectTo: `${dashboardUrl}/confirm` },

@@ -23,7 +23,7 @@ export function StorefrontHeader({ tenantName, tenantSlug, productSchema }: Prop
         <div className="max-w-screen-lg mx-auto px-4 h-14 flex items-center justify-between">
           <div>
             <p className="font-bold text-gray-900 text-base leading-tight">{tenantName}</p>
-            <p className="text-[10px] text-gray-400 leading-tight">Powered by KicksVault</p>
+            <p className="text-[10px] text-gray-400 leading-tight">Powered by TradeStack</p>
           </div>
           <button
             onClick={() => setCartOpen(true)}

@@ -20,7 +20,7 @@ export default async function CataloguePage() {
         <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8 text-gray-400"><path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/><path d="M8 9V7a3 3 0 0 1 6 0v2"/></svg>
       </div>
-        <h1 className="text-xl font-bold text-gray-900 mb-2">KicksVault</h1>
+        <h1 className="text-xl font-bold text-gray-900 mb-2">TradeStack</h1>
         <p className="text-gray-500 text-sm">Open your store link to browse the catalogue.</p>
       </div>
     );

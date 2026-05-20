@@ -111,7 +111,7 @@ router.post('/', buyerAuthMiddleware, async (req: Request, res: Response, next: 
       .maybeSingle();
 
     const b = buyer as { name: string; whatsappNumber: string; email: string | null } | null;
-    const buyerEmail = b?.email ?? `${req.buyer.whatsappNumber}@buyer.kicksvault.com`;
+    const buyerEmail = b?.email ?? `${req.buyer.whatsappNumber}@buyer.tradestack.co`;
     const buyerName = b?.name ?? 'there';
 
     // Initialize Paystack payment link
@@ -265,7 +265,7 @@ router.post(
         return;
       }
 
-      const buyerEmail = o.buyer.email ?? `${o.buyer.whatsappNumber}@buyer.kicksvault.com`;
+      const buyerEmail = o.buyer.email ?? `${o.buyer.whatsappNumber}@buyer.tradestack.co`;
       const payment = await initializeTransaction({
         email: buyerEmail,
         amountKobo: Math.round(parseFloat(String(o['totalAmount'])) * 100),

@@ -46,11 +46,8 @@ export function Sidebar() {
       {/* Desktop sidebar */}
       <aside className="hidden md:flex w-[220px] shrink-0 bg-[#1A1A1A] flex-col min-h-screen">
         {/* Logo */}
-        <div className="flex items-center gap-2.5 px-5 h-14 border-b border-white/10">
-          <div className="w-8 h-8 rounded-lg bg-[#D97706] flex items-center justify-center shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-white"><path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/><path d="M8 9V7a3 3 0 0 1 6 0v2"/></svg>
-          </div>
-          <span className="text-white font-semibold text-sm tracking-wide">KicksVault</span>
+        <div className="flex items-center px-5 h-14 border-b border-white/10">
+          <img src="/logo-icon-dark.svg" alt="TradeStack" height={28} style={{ height: 28 }} />
         </div>
 
         {/* Nav */}

@@ -6,8 +6,9 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
-  title: 'KicksVault Store',
-  description: 'Shop authentic items from verified sellers',
+  title: 'TradeStack',
+  description: 'Browse and order from your wholesale supplier',
+  icons: { icon: '/favicon.svg' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
