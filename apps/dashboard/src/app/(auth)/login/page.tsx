@@ -53,9 +53,7 @@ export default function LoginPage() {
       >
         {/* Logo */}
         <div className="flex justify-center mb-7">
-          <div className="flex items-center justify-center">
-            <img src="/logo-icon-dark.svg" alt="TradeStack" height={32} style={{ height: 32 }} />
-          </div>
+          <img src="/logo-icon-dark.svg" alt="TradeStack" style={{ height: 36, width: 'auto' }} />
         </div>
 
         <h2 className="text-xl font-semibold text-white mb-1 text-center">Welcome back</h2>

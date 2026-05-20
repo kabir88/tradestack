@@ -133,7 +133,7 @@ export default function RegisterPage() {
       >
         {/* Logo */}
         <div className="flex justify-center mb-5">
-          <img src="/logo-icon-dark.svg" alt="TradeStack" height={32} style={{ height: 32 }} />
+          <img src="/logo-icon-dark.svg" alt="TradeStack" style={{ height: 36, width: 'auto' }} />
         </div>
 
         <StepDots step={step} />

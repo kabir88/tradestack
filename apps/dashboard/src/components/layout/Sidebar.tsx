@@ -47,7 +47,7 @@ export function Sidebar() {
       <aside className="hidden md:flex w-[220px] shrink-0 bg-[#1A1A1A] flex-col min-h-screen">
         {/* Logo */}
         <div className="flex items-center px-5 h-14 border-b border-white/10">
-          <img src="/logo-icon-dark.svg" alt="TradeStack" height={28} style={{ height: 28 }} />
+          <img src="/logo-icon-dark.svg" alt="TradeStack" style={{ height: 28, width: 'auto' }} />
         </div>
 
         {/* Nav */}

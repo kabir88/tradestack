@@ -95,7 +95,7 @@ export default function InvitePage() {
       >
         {/* Logo */}
         <div className="flex justify-center mb-7">
-          <img src="/logo-icon-dark.svg" alt="TradeStack" height={32} style={{ height: 32 }} />
+          <img src="/logo-icon-dark.svg" alt="TradeStack" style={{ height: 36, width: 'auto' }} />
         </div>
 
         {stage === 'loading' && (
