@@ -90,10 +90,13 @@ function PairDetailContent({ params }: PageProps) {
   }
 
   const photos = pair.photos;
+  const schema = tenant.productSchema;
+  const isSneakerMode = !schema || schema.variant_name === 'Colorway';
+  const isAuthEnabled = schema?.has_authentication ?? true;
 
   return (
     <div className="min-h-screen bg-white">
-      <StorefrontHeader tenantName={tenant.name} tenantSlug={tenant.slug} />
+      <StorefrontHeader tenantName={tenant.name} tenantSlug={tenant.slug} productSchema={schema ?? null} />
 
       <main className="max-w-screen-lg mx-auto">
         {/* Photo gallery */}
@@ -108,7 +111,7 @@ function PairDetailContent({ params }: PageProps) {
                 sizes="(max-width: 672px) 100vw, 672px"
                 priority
               />
-              {photos[activePhoto]?.isAuthPhoto && (
+              {isAuthEnabled && photos[activePhoto]?.isAuthPhoto && (
                 <div className="absolute top-4 left-4 flex items-center gap-1.5 bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-full">
                   <MdShield className="text-sm" /> Auth photo
                 </div>
@@ -177,29 +180,29 @@ function PairDetailContent({ params }: PageProps) {
               </h1>
               <p className="text-sm text-gray-500 mt-0.5">{pair.colorway.name}</p>
             </div>
-            <ConditionBadge grade={pair.conditionGrade} />
+            <ConditionBadge grade={pair.conditionGrade} score={pair.conditionScore} />
           </div>
 
-          {pair.isAuthenticated && (
+          {isAuthEnabled && pair.isAuthenticated && (
             <div className="inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full mb-4">
               <MdVerified className="text-sm" />
-              Authenticated pair
+              Authenticated {schema?.item_name?.toLowerCase() ?? 'pair'}
             </div>
           )}
 
           {/* Price */}
           <div className="bg-gray-50 rounded-2xl p-4 mb-4">
             <p className="text-3xl font-bold text-gray-900">{formatNGN(pair.askingPrice)}</p>
-            <p className="text-xs text-gray-400 mt-1">US {pair.sizeUs} · {pair.conditionScore}/100 condition score</p>
+            <p className="text-xs text-gray-400 mt-1">{isSneakerMode ? `US ${pair.sizeUs} · ` : ''}{pair.conditionScore}/100 condition score</p>
           </div>
 
           {/* Specs */}
           <div className="space-y-0 divide-y divide-gray-100 mb-6">
             {[
               ['SKU', pair.colorway.officialSku],
-              ['Size (US)', `US ${pair.sizeUs}`],
-              pair.sizeUk ? ['Size (UK)', `UK ${pair.sizeUk}`] : null,
-              pair.sizeEu ? ['Size (EU)', `EU ${pair.sizeEu}`] : null,
+              isSneakerMode ? ['Size (US)', `US ${pair.sizeUs}`] : null,
+              isSneakerMode && pair.sizeUk ? ['Size (UK)', `UK ${pair.sizeUk}`] : null,
+              isSneakerMode && pair.sizeEu ? ['Size (EU)', `EU ${pair.sizeEu}`] : null,
               ['Box', pair.boxIncluded ? '✓ Included' : 'No box'],
               ['Extra laces', pair.extraLaces ? '✓ Yes' : 'No'],
               pair.conditionNotes ? ['Condition notes', pair.conditionNotes] : null,

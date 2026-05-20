@@ -7,6 +7,7 @@ import { MdArrowBack } from 'react-icons/md';
 import { OtpInput } from '@/components/OtpInput';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
 import { useCart } from '@/lib/cart';
+import { useTenantPublic } from '@/lib/tenant';
 import { apiFetch, ApiError } from '@/lib/api';
 
 function formatNGN(n: number) {
@@ -38,6 +39,10 @@ function CheckoutContent() {
   const searchParams = useSearchParams();
   const tenantSlug = searchParams.get('tenant') ?? '';
   const { items, total, count, clear } = useCart();
+  const { schema, isSneakerMode } = useTenantPublic(tenantSlug);
+  const itemLabel = count !== 1
+    ? (schema?.item_name_plural ?? 'Pairs').toLowerCase()
+    : (schema?.item_name ?? 'Pair').toLowerCase();
 
   const [stage, setStage] = useState<Stage>('contact');
   const [phone, setPhone] = useState('');
@@ -95,7 +100,7 @@ function CheckoutContent() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <StorefrontHeader tenantName="Checkout" tenantSlug={tenantSlug} />
+      <StorefrontHeader tenantName="Checkout" tenantSlug={tenantSlug} productSchema={schema} />
 
       <main className="max-w-2xl mx-auto px-4 py-6">
         <Link href={`/cart?tenant=${tenantSlug}`} className="inline-flex items-center gap-1 text-sm text-gray-500 mb-6">
@@ -140,10 +145,10 @@ function CheckoutContent() {
           <div className="space-y-5">
             {/* Order summary */}
             <div className="bg-white rounded-2xl p-4 shadow-sm">
-              <p className="text-sm font-semibold text-gray-900 mb-3">{count} pair{count !== 1 ? 's' : ''} · {formatNGN(total)}</p>
+              <p className="text-sm font-semibold text-gray-900 mb-3">{count} {itemLabel} · {formatNGN(total)}</p>
               {items.map((item) => (
                 <div key={item.pairId} className="flex justify-between py-1.5 text-sm border-t border-gray-50">
-                  <span className="text-gray-600 line-clamp-1 max-w-[70%]">{item.name} · US {item.sizeUs}</span>
+                  <span className="text-gray-600 line-clamp-1 max-w-[70%]">{item.name}{isSneakerMode ? ` · US ${item.sizeUs}` : ''}</span>
                   <span className="font-medium text-gray-900">{formatNGN(item.askingPrice)}</span>
                 </div>
               ))}

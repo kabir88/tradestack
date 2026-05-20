@@ -11,9 +11,10 @@ function formatNGN(n: number) {
 interface Props {
   pair: CataloguePair;
   tenantSlug: string;
+  isSneakerMode?: boolean;
 }
 
-export function PairCard({ pair, tenantSlug }: Props) {
+export function PairCard({ pair, tenantSlug, isSneakerMode = true }: Props) {
   const cover = pair.photos.find((p) => p.isAuthPhoto) ?? pair.photos[0];
   const brand = pair.colorway.model.brand.name;
   const model = pair.colorway.model.name;
@@ -44,7 +45,7 @@ export function PairCard({ pair, tenantSlug }: Props) {
           </div>
         )}
         <div className="absolute top-2 right-2">
-          <ConditionBadge grade={pair.conditionGrade} />
+          <ConditionBadge grade={pair.conditionGrade} score={pair.conditionScore} />
         </div>
       </div>
 
@@ -54,7 +55,7 @@ export function PairCard({ pair, tenantSlug }: Props) {
         <p className="text-sm font-bold text-gray-900 leading-tight line-clamp-1">{model}</p>
         <p className="text-xs text-gray-500 line-clamp-1">{pair.colorway.name}</p>
         <div className="flex items-center justify-between mt-1">
-          <span className="text-xs text-gray-500">US {pair.sizeUs}</span>
+          {isSneakerMode && <span className="text-xs text-gray-500">US {pair.sizeUs}</span>}
           <span className="text-sm font-bold text-gray-900">{formatNGN(pair.askingPrice)}</span>
         </div>
       </div>

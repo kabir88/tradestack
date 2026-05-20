@@ -20,13 +20,14 @@ function formatNGN(amount: number) {
   }).format(amount);
 }
 
-const GRADE_CONFIG: Record<string, string> = {
-  DS:     'bg-[#D1FAE5] text-[#065F46]',
-  VNDS:   'bg-[#A7F3D0] text-[#064E3B]',
-  '9/10': 'bg-[#CCFBF1] text-[#134E4A]',
-  '8/10': 'bg-[#FEF3C7] text-[#92400E]',
-  '7/10': 'bg-[#FFEDD5] text-[#9A3412]',
-};
+function scoreColor(score: number): string {
+  if (score >= 95) return 'bg-[#D1FAE5] text-[#065F46]';
+  if (score >= 85) return 'bg-[#A7F3D0] text-[#064E3B]';
+  if (score >= 75) return 'bg-[#CCFBF1] text-[#134E4A]';
+  if (score >= 65) return 'bg-[#FEF3C7] text-[#92400E]';
+  if (score >= 50) return 'bg-[#FFEDD5] text-[#9A3412]';
+  return 'bg-gray-100 text-gray-600';
+}
 
 const SORTABLE_COLUMNS: Record<string, string> = {
   size:      'sizeUs',
@@ -94,7 +95,7 @@ function PairRow({
   const displaySub = isCustom ? '' : pair.colorway.name;
   const market = pair._computed.latestMarketPrice;
   const profit = pair._computed.unrealisedProfit;
-  const gradeCls = GRADE_CONFIG[pair.conditionGrade] ?? 'bg-gray-100 text-gray-600';
+  const gradeCls = scoreColor(pair.conditionScore);
 
   return (
     <div

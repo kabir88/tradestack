@@ -5,12 +5,15 @@ import { MdShoppingCart } from 'react-icons/md';
 import { useCart } from '@/lib/cart';
 import { CartDrawer } from './CartDrawer';
 
+import type { TenantSchema } from '@/lib/types';
+
 interface Props {
   tenantName: string;
   tenantSlug: string;
+  productSchema?: TenantSchema | null;
 }
 
-export function StorefrontHeader({ tenantName, tenantSlug }: Props) {
+export function StorefrontHeader({ tenantName, tenantSlug, productSchema }: Props) {
   const { count } = useCart();
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -36,7 +39,7 @@ export function StorefrontHeader({ tenantName, tenantSlug }: Props) {
           </button>
         </div>
       </header>
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} tenantSlug={tenantSlug} />
+      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} tenantSlug={tenantSlug} productSchema={productSchema} />
     </>
   );
 }

@@ -15,6 +15,13 @@ export interface CataloguePair {
   photos: CataloguePhoto[];
 }
 
+export interface TenantSchema {
+  item_name: string;
+  item_name_plural: string;
+  variant_name: string;
+  has_authentication: boolean;
+}
+
 export interface CataloguePhoto {
   id: string;
   url: string;
@@ -36,6 +43,7 @@ export interface TenantPublic {
   id: string;
   name: string;
   slug: string;
+  productSchema?: TenantSchema | null;
 }
 
 export interface CartItem {

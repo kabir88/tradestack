@@ -14,6 +14,7 @@ import { InventorySummaryBar } from '@/components/inventory/InventorySummaryBar'
 import { usePairs, type PairFilters } from '@/hooks/usePairs';
 import { usePermission } from '@/lib/permissions';
 import { PERM } from '@kicksvault/types';
+import { getSchema } from '@/lib/schema';
 
 const PER_PAGE_DEFAULT = 50;
 
@@ -31,6 +32,7 @@ function hasActiveFilters(f: PairFilters): boolean {
 
 export default function InventoryPage() {
   const canWrite = usePermission(PERM.INVENTORY_WRITE);
+  const schema = getSchema();
   const [filters, setFilters] = useState<PairFilters>({ per_page: PER_PAGE_DEFAULT });
   const [searchInput, setSearchInput] = useState('');
   const [focusSignal, setFocusSignal] = useState(0);
@@ -148,7 +150,7 @@ export default function InventoryPage() {
               <option value="brand">By brand</option>
               <option value="model">By model</option>
               <option value="status">By status</option>
-              <option value="colorway">By colorway</option>
+              <option value="colorway">By {schema.variant_name.toLowerCase()}</option>
             </select>
 
             <ColumnVisibilityPopover
@@ -163,7 +165,7 @@ export default function InventoryPage() {
                 href="/inventory/add"
                 className="inline-flex items-center gap-2 bg-[#D97706] hover:bg-[#B45309] text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap"
               >
-                + Add pair
+                + Add {schema.item_name.toLowerCase()}
               </Link>
             )}
           </div>

@@ -7,7 +7,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
   title: 'KicksVault Store',
-  description: 'Premium sneakers',
+  description: 'Shop authentic items from verified sellers',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

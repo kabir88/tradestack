@@ -1,15 +1,14 @@
-const GRADE_COLOR: Record<string, string> = {
-  DS:     'bg-emerald-100 text-emerald-800',
-  VNDS:   'bg-teal-100 text-teal-800',
-  '9/10': 'bg-blue-100 text-blue-800',
-  '8/10': 'bg-indigo-100 text-indigo-800',
-  '7/10': 'bg-amber-100 text-amber-800',
-  '6/10': 'bg-orange-100 text-orange-800',
-  '5/10': 'bg-red-100 text-red-800',
-};
+function scoreColor(score: number): string {
+  if (score >= 95) return 'bg-emerald-100 text-emerald-800';
+  if (score >= 85) return 'bg-teal-100 text-teal-800';
+  if (score >= 75) return 'bg-blue-100 text-blue-800';
+  if (score >= 65) return 'bg-indigo-100 text-indigo-800';
+  if (score >= 50) return 'bg-amber-100 text-amber-800';
+  return 'bg-gray-100 text-gray-700';
+}
 
-export function ConditionBadge({ grade }: { grade: string }) {
-  const cls = GRADE_COLOR[grade] ?? 'bg-gray-100 text-gray-700';
+export function ConditionBadge({ grade, score }: { grade: string; score: number }) {
+  const cls = scoreColor(score);
   return (
     <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}>
       {grade}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { IconX, IconDownload, IconLoader2 } from '@tabler/icons-react';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
+import { getSchema } from '@/lib/schema';
 import type { PairRow } from '@/lib/types';
 
 const STATUSES = ['AVAILABLE', 'RESERVED', 'CONSIGNED', 'SOLD', 'RETURNED'];
@@ -17,6 +18,7 @@ interface Props {
 
 export function BulkActionBar({ selectedIds, allPairs, onDeselect, onUpdated }: Props) {
   const { success, error: toastError } = useToast();
+  const schema = getSchema();
   const [saving, setSaving] = useState(false);
   const [priceModal, setPriceModal] = useState(false);
   const [priceInput, setPriceInput] = useState('');
@@ -24,11 +26,13 @@ export function BulkActionBar({ selectedIds, allPairs, onDeselect, onUpdated }: 
   const count = selectedIds.length;
   if (!count) return null;
 
+  const itemLabel = count !== 1 ? schema.item_name_plural.toLowerCase() : schema.item_name.toLowerCase();
+
   async function applyPatch(patch: Record<string, unknown>) {
     setSaving(true);
     try {
       await api.patch('/inventory/pairs/bulk', { pairIds: selectedIds, patch });
-      success(`Updated ${count} pair${count !== 1 ? 's' : ''}`);
+      success(`Updated ${count} ${itemLabel}`);
       onDeselect();
       onUpdated();
     } catch (err) {
@@ -40,7 +44,7 @@ export function BulkActionBar({ selectedIds, allPairs, onDeselect, onUpdated }: 
 
   function exportCSV() {
     const selected = allPairs.filter((p) => selectedIds.includes(p.id));
-    const header = ['Ref', 'Brand', 'Model', 'Colorway', 'Size US', 'Grade', 'Status', 'Asking (₦)', 'Cost (₦)', 'Days held', 'Source'];
+    const header = ['Ref', 'Brand', 'Model', schema.variant_name, 'Size US', 'Grade', 'Status', 'Asking (₦)', 'Cost (₦)', 'Days held', 'Source'];
     const rows = selected.map((p) => [
       p.internalRef,
       p.colorway.model.brand.name,
@@ -67,7 +71,7 @@ export function BulkActionBar({ selectedIds, allPairs, onDeselect, onUpdated }: 
   return (
     <>
       <div className="flex items-center gap-3 px-4 py-2.5 bg-[#FEF3C7] border border-[#FCD34D] rounded-xl mb-3 flex-wrap">
-        <span className="text-sm font-semibold text-[#92400E]">{count} pair{count !== 1 ? 's' : ''} selected</span>
+        <span className="text-sm font-semibold text-[#92400E]">{count} {itemLabel} selected</span>
 
         <div className="flex items-center gap-2 flex-wrap flex-1">
           <button
@@ -114,7 +118,7 @@ export function BulkActionBar({ selectedIds, allPairs, onDeselect, onUpdated }: 
         <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6">
             <h3 className="text-sm font-semibold text-gray-900 mb-1">Update asking price</h3>
-            <p className="text-xs text-gray-400 mb-4">Applies to {count} selected pair{count !== 1 ? 's' : ''}</p>
+            <p className="text-xs text-gray-400 mb-4">Applies to {count} selected {itemLabel}</p>
             <div className="relative mb-4">
               <span className="absolute inset-y-0 left-3 flex items-center text-gray-400 text-sm">₦</span>
               <input

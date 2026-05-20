@@ -5,27 +5,8 @@ import Image from 'next/image';
 import { MdUpload, MdClose, MdShield } from 'react-icons/md';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
+import { getSchema } from '@/lib/schema';
 import type { PairPhoto, PhotoAngle } from '@/lib/types';
-
-const ANGLES: PhotoAngle[] = [
-  'OVERVIEW_LEFT', 'OVERVIEW_RIGHT', 'TOE_BOX', 'HEEL',
-  'OUTSOLE', 'MIDSOLE_PROFILE', 'TONGUE_TAG', 'LACE_TAG',
-  'UV_INSOLE', 'BOX_LABEL', 'DETAIL',
-];
-
-const ANGLE_LABELS: Record<PhotoAngle, string> = {
-  OVERVIEW_LEFT: 'Left side',
-  OVERVIEW_RIGHT: 'Right side',
-  TOE_BOX: 'Toe box',
-  HEEL: 'Heel',
-  OUTSOLE: 'Outsole',
-  MIDSOLE_PROFILE: 'Midsole',
-  TONGUE_TAG: 'Tongue tag',
-  LACE_TAG: 'Lace tag',
-  UV_INSOLE: 'UV insole',
-  BOX_LABEL: 'Box label',
-  DETAIL: 'Detail',
-};
 
 interface FileItem {
   file: File;
@@ -42,6 +23,16 @@ interface Props {
 
 export function PhotoUploader({ pairId, onUploaded, existingCount = 0 }: Props) {
   const { success, error: toastError } = useToast();
+  const schema = getSchema();
+  const isSneakerMode = schema.variant_name === 'Colorway';
+  const schemaAngles = schema.photo_angles.map((a) => ({
+    angle: a.key.toUpperCase() as PhotoAngle,
+    label: a.label,
+  }));
+  const defaultAngle: PhotoAngle = isSneakerMode && schemaAngles.length > 0
+    ? schemaAngles[0]!.angle
+    : 'DETAIL';
+
   const [items, setItems] = useState<FileItem[]>([]);
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -57,7 +48,7 @@ export function PhotoUploader({ pairId, onUploaded, existingCount = 0 }: Props) 
     const newItems: FileItem[] = accepted.map((file) => ({
       file,
       preview: URL.createObjectURL(file),
-      angle: 'OVERVIEW_LEFT',
+      angle: defaultAngle,
       isAuthPhoto: false,
     }));
 
@@ -140,25 +131,29 @@ export function PhotoUploader({ pairId, onUploaded, existingCount = 0 }: Props) 
                 </button>
               </div>
               <div className="p-2 space-y-1.5">
-                <select
-                  value={item.angle}
-                  onChange={(e) => updateItem(i, { angle: e.target.value as PhotoAngle })}
-                  className="w-full text-xs border border-gray-300 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
-                >
-                  {ANGLES.map((a) => (
-                    <option key={a} value={a}>{ANGLE_LABELS[a]}</option>
-                  ))}
-                </select>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={item.isAuthPhoto}
-                    onChange={(e) => updateItem(i, { isAuthPhoto: e.target.checked })}
-                    className="w-3.5 h-3.5 accent-emerald-600"
-                  />
-                  <MdShield className="text-emerald-600 text-xs" />
-                  <span className="text-xs text-gray-600">Auth photo</span>
-                </label>
+                {isSneakerMode && schemaAngles.length > 0 && (
+                  <select
+                    value={item.angle}
+                    onChange={(e) => updateItem(i, { angle: e.target.value as PhotoAngle })}
+                    className="w-full text-xs border border-gray-300 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+                  >
+                    {schemaAngles.map(({ angle, label }) => (
+                      <option key={angle} value={angle}>{label}</option>
+                    ))}
+                  </select>
+                )}
+                {schema.has_authentication && (
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={item.isAuthPhoto}
+                      onChange={(e) => updateItem(i, { isAuthPhoto: e.target.checked })}
+                      className="w-3.5 h-3.5 accent-emerald-600"
+                    />
+                    <MdShield className="text-emerald-600 text-xs" />
+                    <span className="text-xs text-gray-600">Auth photo</span>
+                  </label>
+                )}
               </div>
             </div>
           ))}

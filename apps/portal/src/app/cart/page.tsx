@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { MdDelete, MdArrowBack } from 'react-icons/md';
 import { useCart } from '@/lib/cart';
+import { useTenantPublic } from '@/lib/tenant';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
 
 function formatNGN(n: number) {
@@ -16,10 +17,14 @@ function CartContent() {
   const searchParams = useSearchParams();
   const tenantSlug = searchParams.get('tenant') ?? '';
   const { items, total, remove, count } = useCart();
+  const { schema, isSneakerMode } = useTenantPublic(tenantSlug);
+  const itemLabel = count !== 1
+    ? (schema?.item_name_plural ?? 'Pairs').toLowerCase()
+    : (schema?.item_name ?? 'Pair').toLowerCase();
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <StorefrontHeader tenantName="Your Cart" tenantSlug={tenantSlug} />
+      <StorefrontHeader tenantName="Your Cart" tenantSlug={tenantSlug} productSchema={schema} />
 
       <main className="max-w-screen-sm mx-auto px-4 py-5 pb-32">
         <Link
@@ -54,7 +59,7 @@ function CartContent() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-gray-900 leading-tight line-clamp-2">{item.name}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">US {item.sizeUs}</p>
+                  {isSneakerMode && <p className="text-xs text-gray-400 mt-0.5">US {item.sizeUs}</p>}
                   <p className="text-sm font-bold text-gray-900 mt-1">{formatNGN(item.askingPrice)}</p>
                 </div>
                 <button onClick={() => remove(item.pairId)} className="p-2 text-gray-300 hover:text-red-500 transition-colors">
@@ -70,7 +75,7 @@ function CartContent() {
         <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100">
           <div className="max-w-screen-sm mx-auto px-4 py-3">
             <div className="flex justify-between text-sm mb-3">
-              <span className="text-gray-500">{count} pair{count !== 1 ? 's' : ''}</span>
+              <span className="text-gray-500">{count} {itemLabel}</span>
               <span className="font-bold text-gray-900 text-base">{formatNGN(total)}</span>
             </div>
             <Link

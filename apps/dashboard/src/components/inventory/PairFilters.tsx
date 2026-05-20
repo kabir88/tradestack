@@ -1,9 +1,10 @@
 'use client';
 
 import { useBrands } from '@/hooks/useCatalog';
+import { getSchema } from '@/lib/schema';
 import type { PairFilters } from '@/hooks/usePairs';
 
-const GRADES = ['DS', 'VNDS', '9/10', '8/10', '7/10', '6/10', '5/10'];
+const GRADES = getSchema().condition_grades.map((g) => g.value);
 const STATUSES = ['AVAILABLE', 'RESERVED', 'CONSIGNED', 'SOLD', 'RETURNED'];
 const SORTS = [
   { value: '', label: 'Newest first' },
