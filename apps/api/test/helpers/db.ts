@@ -40,14 +40,20 @@ async function seed(pg: PGlite): Promise<void> {
       ('${TENANT_A}', 'lagos-kicks', 'Lagos Kicks'),
       ('${TENANT_B}', 'abuja-soles', 'Abuja Soles');
 
-    INSERT INTO brand VALUES ('b-jordan', 'Jordan', 'jordan'), ('b-nike', 'Nike', 'nike');
+    INSERT INTO brand VALUES ('b-jordan', 'Jordan', 'jordan'), ('b-nike', 'Nike', 'nike'),
+      ('b-custom-a', 'Custom (Lagos Kicks)', 'custom-11111111'),
+      ('b-custom-b', 'Custom (Abuja Soles)', 'custom-22222222');
     INSERT INTO model VALUES
       ('m-aj4', 'b-jordan', 'Air Jordan 4', 'AJ4', 'AJ4'),
-      ('m-dunk', 'b-nike', 'Dunk Low', 'Dunk', 'DD1391');
+      ('m-dunk', 'b-nike', 'Dunk Low', 'Dunk', 'DD1391'),
+      ('m-custom-a', 'b-custom-a', 'Default', 'Custom', 'CUSTOM'),
+      ('m-custom-b', 'b-custom-b', 'Default', 'Custom', 'CUSTOM');
     INSERT INTO colorway VALUES
       ('c-thunder', 'm-aj4', 'Thunder', 'DH6927-017', '2023', 'RETRO'),
       ('c-military', 'm-aj4', 'Military Black', 'DH6927-111', '2022', 'RETRO'),
-      ('c-panda', 'm-dunk', 'Panda', 'DD1391-100', '2021', 'GENERAL_RELEASE');
+      ('c-panda', 'm-dunk', 'Panda', 'DD1391-100', '2021', 'GENERAL_RELEASE'),
+      ('c-custom-a', 'm-custom-a', 'Vintage Tee Black', 'custom-11111111-vintage-tee', '2026', 'GENERAL_RELEASE'),
+      ('c-custom-b', 'm-custom-b', 'Secret Collab Hoodie', 'custom-22222222-secret-collab', '2026', 'GENERAL_RELEASE');
 
     INSERT INTO pair ("id", "tenantId", "colorwayId", "sourceId", "internalRef", "sizeUs",
                       "conditionGrade", "conditionScore", "costPrice", "askingPrice", "status") VALUES
@@ -57,6 +63,8 @@ async function seed(pg: PGlite): Promise<void> {
       ('a4', '${TENANT_A}', 'c-military', 's', 'JD4-MILITARY-090-001', 9.0, 'DS',   10, 300000, 510000, 'SOLD'),
       ('a5', '${TENANT_A}', 'c-panda',    's', 'NKDUNK-PANDA-095-001', 9.5, 'DS',   10, 90000,  160000, 'AVAILABLE'),
       ('b1', '${TENANT_B}', 'c-thunder',  's', 'JD4-THUNDER-100-001', 10.0, 'DS',   10, 999999, 999999, 'AVAILABLE'),
-      ('b2', '${TENANT_B}', 'c-military', 's', 'JD4-MILITARY-100-001', 10.0, 'DS',  10, 777777, 888888, 'AVAILABLE');
+      ('b2', '${TENANT_B}', 'c-military', 's', 'JD4-MILITARY-100-001', 10.0, 'DS',  10, 777777, 888888, 'AVAILABLE'),
+      ('a6', '${TENANT_A}', 'c-custom-a', 's', 'CUSTOM-TEE-001', 9.0, 'NEW', 10, 5000, 15000, 'AVAILABLE'),
+      ('b3', '${TENANT_B}', 'c-custom-b', 's', 'CUSTOM-HOOD-001', 9.0, 'NEW', 10, 9000, 30000, 'AVAILABLE');
   `);
 }

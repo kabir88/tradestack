@@ -136,6 +136,19 @@ describe('inventory tools run with least privilege', () => {
     ).rejects.toThrow(/permission denied/i);
   });
 
+  it('sees shared brands and its own custom brand, never another tenant\'s custom brand', async () => {
+    const slugs = await withTenant(db, TENANT_A, async (c) =>
+      (await c.query<{ slug: string }>(`SELECT "slug" FROM brand ORDER BY 1`)).rows.map((r) => r.slug),
+    );
+    expect(slugs).toEqual(['custom-11111111', 'jordan', 'nike']);
+    const colorways = await withTenant(db, TENANT_A, async (c) =>
+      (await c.query<{ name: string }>(`SELECT "name" FROM colorway`)).rows.map((r) => r.name),
+    );
+    expect(colorways).not.toContain('Secret Collab Hoodie');
+    const own = await withTenant(db, TENANT_A, (c) => checkStock(c, TENANT_A, { product: 'vintage tee' }));
+    expect(own[0]?.available).toBe(1);
+  });
+
   it('LIKE wildcards in a product search are treated literally', async () => {
     const rows = await withTenant(db, TENANT_A, (c) => checkStock(c, TENANT_A, { product: '%' }));
     expect(rows).toHaveLength(0);

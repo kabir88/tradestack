@@ -48,3 +48,13 @@ CREATE TABLE pair (
   "status" "PairStatus" NOT NULL DEFAULT 'AVAILABLE',
   "isAuthenticated" BOOLEAN NOT NULL DEFAULT false
 );
+
+-- Mirrors production: RLS is enabled on every table, including the shared
+-- reference catalogue, and pair already has the generic tenant policy.
+ALTER TABLE tenant   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE brand    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE model    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE colorway ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pair     ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "tenant_isolation" ON pair
+  FOR ALL USING ("tenantId" = current_setting('app.current_tenant_id', true));

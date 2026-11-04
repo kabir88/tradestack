@@ -110,9 +110,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON catalogue_document TO catalogue_assistan
 GRANT SELECT, INSERT, UPDATE, DELETE ON catalogue_chunk    TO catalogue_assistant;
 
 -- ─── Read-only inventory access for the stock and price tools ─
--- RLS on pair: the service-role key keeps bypassing it, so existing API
--- routes are unaffected. Direct anon or authenticated PostgREST reads of
--- pair are blocked, which closes a cross-tenant read path.
+-- RLS on pair is already enabled in production; this line keeps fresh
+-- databases consistent. The service-role key bypasses it, so existing API
+-- routes are unaffected.
 ALTER TABLE pair ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS assistant_tenant_read ON pair;
@@ -127,5 +127,27 @@ GRANT SELECT (
   "isAuthenticated", "boxIncluded"
 ) ON pair TO catalogue_assistant;
 
--- Shared reference catalogue (brand, model, colorway) is readable by every tenant.
+-- Shared reference catalogue (brand, model, colorway). RLS is already enabled
+-- on these tables with no policies, so without the policies below the role
+-- would see zero products. Custom brands are per tenant (slug
+-- "custom-<first 8 chars of tenant id>"), so each tenant only sees its own.
 GRANT SELECT ON brand, model, colorway TO catalogue_assistant;
+
+DROP POLICY IF EXISTS assistant_reference_read ON brand;
+CREATE POLICY assistant_reference_read ON brand
+  FOR SELECT TO catalogue_assistant
+  USING (
+    "slug" NOT LIKE 'custom-%'
+    OR "slug" = 'custom-' || left(NULLIF(current_setting('app.current_tenant_id', true), ''), 8)
+  );
+
+-- model and colorway inherit visibility from brand (the subqueries are themselves RLS-filtered).
+DROP POLICY IF EXISTS assistant_reference_read ON model;
+CREATE POLICY assistant_reference_read ON model
+  FOR SELECT TO catalogue_assistant
+  USING (EXISTS (SELECT 1 FROM brand b WHERE b."id" = model."brandId"));
+
+DROP POLICY IF EXISTS assistant_reference_read ON colorway;
+CREATE POLICY assistant_reference_read ON colorway
+  FOR SELECT TO catalogue_assistant
+  USING (EXISTS (SELECT 1 FROM model m WHERE m."id" = colorway."modelId"));
