@@ -29,9 +29,15 @@ afterAll(async () => { await pg.close(); });
 describe('row-level security on catalogue tables', () => {
   it('vector search only returns the current tenant\'s chunks', async () => {
     const [q] = await embeddings.embed(['supplier Dubai Thunder discount'], 'query');
-    const resultsA = await withTenant(db, TENANT_A, (c) => searchChunks(c, TENANT_A, q as number[], 10));
+    const resultsA = await withTenant(db, TENANT_A, (c) => searchChunks(c, TENANT_A, q as number[], 10, embeddings.name));
     expect(resultsA.length).toBeGreaterThan(0);
     expect(resultsA.every((r) => r.documentTitle === 'Returns policy')).toBe(true);
+  });
+
+  it('only searches vectors from the active embedding model', async () => {
+    const [q] = await embeddings.embed(['returns policy'], 'query');
+    const other = await withTenant(db, TENANT_A, (c) => searchChunks(c, TENANT_A, q as number[], 10, 'voyage:voyage-3.5'));
+    expect(other).toHaveLength(0);
   });
 
   it('a query that forgets its tenant filter is still scoped by RLS', async () => {

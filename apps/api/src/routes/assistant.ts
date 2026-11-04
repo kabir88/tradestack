@@ -178,6 +178,25 @@ router.post(
   },
 );
 
+// POST /v1/assistant/documents/:id/reindex
+router.post(
+  '/documents/:id/reindex',
+  requirePermission(PERM.INVENTORY_WRITE),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = String(req.params['id']);
+      if (!/^[0-9a-f-]{36}$/i.test(id)) {
+        res.status(404).json({ success: false, error: 'Document not found', code: 'NOT_FOUND' });
+        return;
+      }
+      await assistantService.reindexDocument(req.tenant.id, id);
+      res.status(202).json({ success: true, data: { id } });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 // DELETE /v1/assistant/documents/:id
 router.delete(
   '/documents/:id',

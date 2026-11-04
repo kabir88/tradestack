@@ -136,7 +136,7 @@ export async function executeTool(ctx: ToolContext, name: string, rawInput: unkn
       const input = parsed.data as z.infer<typeof toolInputSchemas.search_catalogue>;
       const [vector] = await ctx.embeddings.embed([input.query], 'query');
       const matches = await withTenant(ctx.db, ctx.tenantId, (c) =>
-        searchChunks(c, ctx.tenantId, vector as number[], input.limit ?? 5),
+        searchChunks(c, ctx.tenantId, vector as number[], input.limit ?? 5, ctx.embeddings.name),
       );
       return {
         content: formatSearchResults(matches),

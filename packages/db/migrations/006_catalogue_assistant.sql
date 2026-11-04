@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS catalogue_document (
   "error"             TEXT,
   "chunkCount"        INTEGER     NOT NULL DEFAULT 0,
   "flaggedChunkCount" INTEGER     NOT NULL DEFAULT 0,
+  -- Embedding model used for this document's chunks. Search only compares
+  -- vectors from the active model, so switching providers never mixes spaces.
+  "embeddingModel"    TEXT,
   "createdById"       TEXT,
   "createdAt"         TIMESTAMPTZ NOT NULL DEFAULT now(),
   "updatedAt"         TIMESTAMPTZ NOT NULL DEFAULT now(),

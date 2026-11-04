@@ -130,10 +130,15 @@ export function useCatalogueDocuments() {
 
   const syncCatalogue = useCallback(() => run(() => api.post<CatalogueDocument>('/assistant/sync', {})), [run]);
 
+  const reindex = useCallback(
+    (id: string) => run(() => api.post<{ id: string }>(`/assistant/documents/${id}/reindex`, {})),
+    [run],
+  );
+
   const remove = useCallback(
     (id: string) => run(() => api.delete<{ id: string }>(`/assistant/documents/${id}`)),
     [run],
   );
 
-  return { documents, loading, error, busy, uploadFile, addText, syncCatalogue, remove, refetch: load };
+  return { documents, loading, error, busy, uploadFile, addText, syncCatalogue, reindex, remove, refetch: load };
 }

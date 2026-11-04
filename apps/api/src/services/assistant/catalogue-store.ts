@@ -24,12 +24,13 @@ export interface CatalogueDocumentRow {
   error: string | null;
   chunkCount: number;
   flaggedChunkCount: number;
+  embeddingModel: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
 const DOC_COLUMNS = `"id", "tenantId", "title", "sourceType", "mimeType", "status", "error",
-  "chunkCount", "flaggedChunkCount", "createdAt", "updatedAt"`;
+  "chunkCount", "flaggedChunkCount", "embeddingModel", "createdAt", "updatedAt"`;
 
 function mapDoc(row: Record<string, unknown>): CatalogueDocumentRow {
   return {
@@ -42,6 +43,7 @@ function mapDoc(row: Record<string, unknown>): CatalogueDocumentRow {
     error: (row['error'] as string | null) ?? null,
     chunkCount: Number(row['chunkCount']),
     flaggedChunkCount: Number(row['flaggedChunkCount']),
+    embeddingModel: (row['embeddingModel'] as string | null) ?? null,
     createdAt: new Date(row['createdAt'] as string).toISOString(),
     updatedAt: new Date(row['updatedAt'] as string).toISOString(),
   };
@@ -167,6 +169,7 @@ export async function replaceChunks(
   tenantId: string,
   documentId: string,
   chunks: ChunkInput[],
+  embeddingModel: string,
 ): Promise<void> {
   await client.query(
     `DELETE FROM catalogue_chunk WHERE "tenantId" = $1 AND "documentId" = $2`,
@@ -185,9 +188,10 @@ export async function replaceChunks(
   const flagged = chunks.filter((c) => c.injectionFlags.length > 0).length;
   await client.query(
     `UPDATE catalogue_document
-        SET "status" = 'READY', "error" = NULL, "chunkCount" = $3, "flaggedChunkCount" = $4, "updatedAt" = now()
+        SET "status" = 'READY', "error" = NULL, "chunkCount" = $3, "flaggedChunkCount" = $4,
+            "embeddingModel" = $5, "updatedAt" = now()
       WHERE "tenantId" = $1 AND "id" = $2`,
-    [tenantId, documentId, chunks.length, flagged],
+    [tenantId, documentId, chunks.length, flagged, embeddingModel],
   );
 }
 
@@ -206,16 +210,17 @@ export async function searchChunks(
   tenantId: string,
   queryEmbedding: number[],
   limit: number,
+  embeddingModel: string,
 ): Promise<ChunkMatch[]> {
   const { rows } = await client.query(
     `SELECT c."id", c."documentId", d."title", d."sourceType", c."content", c."injectionFlags",
             1 - (c."embedding" <=> $2::vector) AS "score"
        FROM catalogue_chunk c
        JOIN catalogue_document d ON d."id" = c."documentId" AND d."tenantId" = c."tenantId"
-      WHERE c."tenantId" = $1 AND d."status" = 'READY'
+      WHERE c."tenantId" = $1 AND d."status" = 'READY' AND d."embeddingModel" = $4
       ORDER BY c."embedding" <=> $2::vector
       LIMIT $3`,
-    [tenantId, toVectorLiteral(queryEmbedding), limit],
+    [tenantId, toVectorLiteral(queryEmbedding), limit, embeddingModel],
   );
   return rows.map((r) => ({
     chunkId: String(r['id']),

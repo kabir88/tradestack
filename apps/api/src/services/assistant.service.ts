@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { waitUntil } from '@vercel/functions';
 import { getAssistantDb, withTenant } from '../lib/assistant/tenant-db';
 import { getEmbeddingProvider } from '../lib/assistant/embeddings';
 import type { AppError } from '../middleware/error';
@@ -6,6 +7,7 @@ import { enqueueIngestion } from '../jobs/catalogue-queue';
 import { runAssistant, type AssistantReply, type ChatTurn, type MessagesClient } from './assistant/agent';
 import {
   deleteDocument as deleteDocumentRow,
+  getDocumentWithContent,
   listDocuments as listDocumentRows,
   setDocumentStatus,
   type CatalogueDocumentRow,
@@ -35,17 +37,21 @@ function getAnthropic(): MessagesClient {
 const MODEL = process.env['ASSISTANT_MODEL'] ?? 'claude-sonnet-5-5';
 
 /**
- * Queues ingestion. INGESTION_MODE=inline runs it in-process instead, for
- * local development without Redis. Never use inline mode on Vercel, where
- * work after the response is not guaranteed to finish.
+ * Two ingestion modes:
+ *   - "queue": BullMQ job picked up by the worker (jobs/workers.ts), with
+ *     retries. Use when a worker is running on Railway or Render.
+ *   - "background" (default): runs after the HTTP response. On Vercel,
+ *     waitUntil keeps the function alive until ingestion finishes, so no
+ *     separate worker is needed. Documents are capped at 400 chunks, which
+ *     fits well inside the function time limit.
  */
 async function dispatchIngestion(data: IngestionJobData, refresh = false): Promise<void> {
-  if (process.env['INGESTION_MODE'] === 'inline') {
-    setImmediate(() => {
-      processDocument({ db: getAssistantDb(), embeddings: getEmbeddingProvider() }, data).catch((err: unknown) =>
-        console.error('[assistant] inline ingestion failed', err),
-      );
-    });
+  const mode = process.env['INGESTION_MODE'] ?? 'background';
+  if (mode !== 'queue') {
+    const task = processDocument({ db: getAssistantDb(), embeddings: getEmbeddingProvider() }, data)
+      .then((r) => console.log(`[assistant] ingested ${data.documentId}: ${r.chunks} chunks, ${r.flagged} flagged`))
+      .catch((err: unknown) => console.error('[assistant] background ingestion failed', err));
+    waitUntil(task);
     return;
   }
   try {
@@ -70,8 +76,21 @@ export const assistantService = {
     });
   },
 
-  async listDocuments(tenantId: string): Promise<CatalogueDocumentRow[]> {
-    return withTenant(getAssistantDb(), tenantId, (c) => listDocumentRows(c, tenantId));
+  /** Flags READY documents embedded with a different model than the active one. */
+  async listDocuments(tenantId: string): Promise<Array<CatalogueDocumentRow & { needsReindex: boolean }>> {
+    const active = getEmbeddingProvider().name;
+    const rows = await withTenant(getAssistantDb(), tenantId, (c) => listDocumentRows(c, tenantId));
+    return rows.map((d) => ({ ...d, needsReindex: d.status === 'READY' && d.embeddingModel !== active }));
+  },
+
+  async reindexDocument(tenantId: string, documentId: string): Promise<void> {
+    const found = await withTenant(getAssistantDb(), tenantId, async (c) => {
+      const doc = await getDocumentWithContent(c, tenantId, documentId);
+      if (doc) await setDocumentStatus(c, tenantId, documentId, 'QUEUED');
+      return Boolean(doc);
+    });
+    if (!found) throw appError('Document not found', 404, 'NOT_FOUND');
+    await dispatchIngestion({ tenantId, documentId }, true);
   },
 
   async addDocument(

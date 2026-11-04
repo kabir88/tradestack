@@ -13,6 +13,9 @@ export interface CatalogueDocument {
   error: string | null;
   chunkCount: number;
   flaggedChunkCount: number;
+  embeddingModel: string | null;
+  /** True when the document was embedded by a different model than the active one. */
+  needsReindex: boolean;
   createdAt: string;
   updatedAt: string;
 }

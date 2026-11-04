@@ -61,9 +61,9 @@ export class VoyageEmbeddings implements EmbeddingProvider {
 }
 
 /**
- * Deterministic feature-hashing embedder. Used by the test suite and for local
- * development without an embeddings key. It captures word overlap only, so it
- * is never used in production.
+ * Deterministic feature-hashing embedder. Used by the test suite and as a
+ * fallback when no embeddings key is configured. It captures word overlap
+ * only, so semantic quality is far below Voyage.
  */
 export class HashingEmbeddings implements EmbeddingProvider {
   readonly name = 'local:hashing';
@@ -103,11 +103,11 @@ export function getEmbeddingProvider(): EmbeddingProvider {
   const key = process.env['VOYAGE_API_KEY'];
   if (key) {
     provider = new VoyageEmbeddings(key);
-  } else if (process.env['NODE_ENV'] !== 'production') {
+  } else {
+    // Keyword-level matching only. Each document records the model that
+    // embedded it, so adding VOYAGE_API_KEY later just needs a reindex.
     console.warn('[assistant] VOYAGE_API_KEY not set, using local hashing embeddings');
     provider = new HashingEmbeddings();
-  } else {
-    throw new Error('VOYAGE_API_KEY must be set in production');
   }
   return provider;
 }

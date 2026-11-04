@@ -104,7 +104,7 @@ export async function processDocument(deps: IngestionDeps, job: IngestionJobData
       injectionFlags: detectInjection(content),
     }));
 
-    await withTenant(deps.db, job.tenantId, (client) => replaceChunks(client, job.tenantId, job.documentId, chunks));
+    await withTenant(deps.db, job.tenantId, (client) => replaceChunks(client, job.tenantId, job.documentId, chunks, deps.embeddings.name));
 
     return { chunks: chunks.length, flagged: chunks.filter((c) => c.injectionFlags.length).length };
   } catch (err) {

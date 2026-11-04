@@ -34,7 +34,7 @@ Sync button ─▶ render live inventory to text ─▶ catalogue_document (CATA
                 ▼  worker (apps/api/src/jobs/workers.ts)
         normalise → chunk (≈1,200 chars, paragraph-aware) → flag injection patterns
         → embed (Voyage, input_type=document) → replace chunks → READY
-        (3 attempts, exponential backoff; FAILED with a message after that)
+        (queue mode: 3 attempts, exponential backoff; FAILED with a message after that)
 ```
 
 ## Data model
@@ -59,19 +59,20 @@ The `catalogue_assistant` role has no `BYPASSRLS`, has `FORCE ROW LEVEL SECURITY
 | POST | `/v1/assistant/documents` | `inventory:write` | Paste: `{ title, content }`. 202 when queued, 200 for a duplicate. |
 | POST | `/v1/assistant/documents/upload` | `inventory:write` | Multipart field `file` |
 | POST | `/v1/assistant/sync` | `inventory:write` | Rebuild the catalogue snapshot |
+| POST | `/v1/assistant/documents/:id/reindex` | `inventory:write` | Re-embed with the active model |
 | DELETE | `/v1/assistant/documents/:id` | `inventory:write` | Removes the document and its chunks |
 
 ## Setup
 
 1. **Database.** Restore the Supabase project if paused, then run `006_catalogue_assistant.sql` in the SQL editor (it enables `vector`, creates the role, tables and policies; safe to re-run).
 2. **Environment** (`apps/api/.env`, see `.env.example`): `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `ASSISTANT_DATABASE_URL` (or `DIRECT_DATABASE_URL`), `UPSTASH_REDIS_URL`. In production also set `ASSISTANT_DB_SSL_CA`.
-3. **Worker.** The API on Vercel only enqueues. Run the worker as a long-lived service (Railway or Render):
+3. **Ingestion.** By default (`INGESTION_MODE=background`) documents are processed right after the upload response; on Vercel, `waitUntil` keeps the function alive until it finishes, so no extra service is needed. To move to the BullMQ queue with retries, set `INGESTION_MODE=queue` and run the worker as a long-lived service (Railway or Render):
    ```bash
    pnpm --filter @kicksvault/api build
    pnpm --filter @kicksvault/api workers
    ```
-   For local development without Redis, set `INGESTION_MODE=inline`.
-4. **First use.** Open Assistant in the dashboard, press **Sync** to index current inventory, then upload policies or product sheets.
+4. **Embeddings.** Without `VOYAGE_API_KEY` the assistant falls back to keyword-level local embeddings. Each document records the model that embedded it and search only compares matching vectors, so after adding the key, press **Sync** and **Reindex** on older documents.
+5. **First use.** Open Assistant in the dashboard, press **Sync** to index current inventory, then upload policies or product sheets.
 
 ## Tests
 
@@ -79,7 +80,7 @@ The `catalogue_assistant` role has no `BYPASSRLS`, has `FORCE ROW LEVEL SECURITY
 pnpm --filter @kicksvault/api test
 ```
 
-48 tests across three suites. The database suites run the real migration on PGlite (Postgres compiled to WebAssembly, with pgvector), so RLS, column grants and vector search are exercised without Docker or a cloud database.
+49 tests across three suites. The database suites run the real migration on PGlite (Postgres compiled to WebAssembly, with pgvector), so RLS, column grants and vector search are exercised without Docker or a cloud database.
 
 | Suite | Covers |
 |---|---|

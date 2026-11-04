@@ -45,11 +45,12 @@ interface KnowledgePanelProps {
   onUpload: (file: File) => Promise<unknown>;
   onAddText: (title: string, content: string) => Promise<unknown>;
   onSync: () => Promise<unknown>;
+  onReindex: (id: string) => Promise<unknown>;
   onDelete: (id: string) => Promise<unknown>;
 }
 
 export function KnowledgePanel({
-  documents, loading, busy, error, canWrite, onUpload, onAddText, onSync, onDelete,
+  documents, loading, busy, error, canWrite, onUpload, onAddText, onSync, onReindex, onDelete,
 }: KnowledgePanelProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
@@ -208,6 +209,20 @@ export function KnowledgePanel({
                         </span>
                       )}
                     </div>
+                    {doc.needsReindex && (
+                      <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-amber-700">
+                        Search model changed, not searchable until reindexed.
+                        {canWrite && (
+                          <button
+                            onClick={() => void onReindex(doc.id)}
+                            disabled={busy}
+                            className="font-medium underline underline-offset-2 disabled:opacity-50"
+                          >
+                            Reindex
+                          </button>
+                        )}
+                      </p>
+                    )}
                     {doc.status === 'FAILED' && doc.error && (
                       <p className="mt-0.5 text-[11px] text-red-600">{doc.error}</p>
                     )}

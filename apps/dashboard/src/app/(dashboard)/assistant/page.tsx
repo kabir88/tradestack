@@ -44,6 +44,7 @@ export default function AssistantPage() {
             onUpload={docs.uploadFile}
             onAddText={docs.addText}
             onSync={docs.syncCatalogue}
+            onReindex={docs.reindex}
             onDelete={docs.remove}
           />
         </div>
