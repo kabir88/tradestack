@@ -6,3 +6,4 @@ export * from './buyer.types';
 export * from './order.types';
 export * from './permissions';
 export * from './product-schema';
+export * from './assistant.types';

@@ -17,6 +17,7 @@ import paymentsRouter from './routes/payments';
 import analyticsRouter from './routes/analytics';
 import pricingRouter from './routes/pricing';
 import certificatesRouter from './routes/certificates';
+import assistantRouter from './routes/assistant';
 
 const app: Express = express();
 
@@ -32,7 +33,7 @@ app.use(
 // Payments webhook must be registered before express.json() to capture raw body for HMAC
 app.use('/v1/payments', paymentsRouter);
 
-app.use(express.json());
+app.use(express.json({ limit: '512kb' }));
 
 app.use('/', healthRouter);
 app.use('/v1/auth', authRouter);
@@ -46,6 +47,7 @@ app.use('/v1/buyers', buyersRouter);
 app.use('/v1/analytics', analyticsRouter);
 app.use('/v1/pricing', pricingRouter);
 app.use('/v1/certificates', certificatesRouter);
+app.use('/v1/assistant', assistantRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, error: 'Not found', code: 'NOT_FOUND' });

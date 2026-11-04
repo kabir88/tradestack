@@ -28,6 +28,7 @@ model Tenant {
   sources        Source[]
   orders         Order[]
   priceSnapshots PriceSnapshot[]
+  catalogueDocuments CatalogueDocument[]
 
   @@map("tenant")
 }
@@ -342,6 +343,51 @@ model OtpCode {
 
   @@index([expiresAt])
   @@map("otp_code")
+}
+
+// ─── CATALOGUE ASSISTANT (see migrations/006_catalogue_assistant.sql) ─
+// RLS policies, the HNSW index and the catalogue_assistant role live in the
+// SQL migration; these models keep Prisma aware of the tables.
+
+model CatalogueDocument {
+  id                String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tenantId          String
+  title             String
+  sourceType        String
+  mimeType          String?
+  content           String
+  contentHash       String
+  status            String   @default("QUEUED")
+  error             String?
+  chunkCount        Int      @default(0)
+  flaggedChunkCount Int      @default(0)
+  createdById       String?
+  createdAt         DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime @default(now()) @db.Timestamptz(6)
+
+  tenant Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chunks CatalogueChunk[]
+
+  @@unique([id, tenantId], map: "catalogue_document_id_tenant_key")
+  @@index([tenantId, createdAt(sort: Desc)], map: "catalogue_document_tenant_created_idx")
+  @@map("catalogue_document")
+}
+
+model CatalogueChunk {
+  id             String                       @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tenantId       String
+  documentId     String
+  chunkIndex     Int
+  content        String
+  embedding      Unsupported("vector(1024)")
+  injectionFlags String[]                     @default([])
+  createdAt      DateTime                     @default(now()) @db.Timestamptz(6)
+
+  document CatalogueDocument @relation(fields: [documentId, tenantId], references: [id, tenantId], onDelete: Cascade, map: "catalogue_chunk_document_fkey")
+
+  @@unique([documentId, chunkIndex], map: "catalogue_chunk_document_index_key")
+  @@index([tenantId], map: "catalogue_chunk_tenant_idx")
+  @@map("catalogue_chunk")
 }
 
 // ─── ENUMS ────────────────────────────────────────────────

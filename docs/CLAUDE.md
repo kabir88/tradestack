@@ -35,6 +35,8 @@ The founding customer is a real Nigerian sneaker wholesaler who is top of the ma
 | `08-build-phases.md` | Phased build plan, Week-by-week sequence |
 | `09-env-variables.md` | All environment variables across all apps |
 | `10-seed-data.md` | Brand/Model/Colorway seed data for Nike, Jordan, Adidas |
+| `11-catalogue-assistant.md` | AI catalogue assistant: pgvector, RLS role, ingestion queue, tools, setup |
+| `security/prompt-injection-threat-model.md` | Threat model and controls for the assistant |
 
 ---
 
