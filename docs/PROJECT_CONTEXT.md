@@ -1,6 +1,6 @@
-# KicksVault — Claude Code Master Context
+# KicksVault: Project Context
 
-You are building **KicksVault**, a multi-tenant SaaS platform for premium sneaker wholesalers in Nigeria. Read every file in this docs folder before writing any code. This file is the entry point.
+This document describes **KicksVault**, a multi-tenant SaaS platform for premium sneaker wholesalers in Nigeria. Read every file in this docs folder before writing any code. This file is the entry point.
 
 ---
 
@@ -24,7 +24,7 @@ The founding customer is a real Nigerian sneaker wholesaler who is top of the ma
 
 | File | What it contains |
 |---|---|
-| `CLAUDE.md` | This file — master context and rules |
+| `PROJECT_CONTEXT.md` | This file: master context and rules |
 | `01-product-overview.md` | Full product vision, user types, business model |
 | `02-architecture.md` | System architecture, multi-tenancy model, deployment |
 | `03-database-schema.md` | Complete Prisma schema with every field explained |
