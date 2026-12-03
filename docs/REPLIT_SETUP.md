@@ -51,3 +51,14 @@ Code changes are made outside Replit and pushed to `master`. Replit never edits 
 - The `[deployment]` build command starts with `git pull --ff-only origin master`, so every Publish builds the latest `master`.
 - If a pull fails, the Repl has local edits. Reset it with `git fetch origin && git reset --hard origin/master`, then publish again.
 - The GitHub Action in `.github/workflows/ci.yml` builds the API on every push. A red check means the latest change needs a fix or a revert before publishing.
+
+## pnpm on Replit
+
+`corepack enable` fails on Replit because the system folder is read-only. Install the shim into a writable folder instead:
+
+```bash
+mkdir -p ~/.local/bin && corepack enable --install-directory ~/.local/bin
+export PATH=$HOME/.local/bin:$PATH
+```
+
+The `.replit` run and build commands already do this.
