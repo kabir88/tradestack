@@ -1,0 +1,28 @@
+modules = ["nodejs-20"]
+run = "corepack enable && pnpm install && pnpm dev"
+
+[nix]
+channel = "stable-24_05"
+
+[env]
+COREPACK_ENABLE_DOWNLOAD_PROMPT = "0"
+
+# Dashboard (Next.js)
+[[ports]]
+localPort = 3000
+externalPort = 80
+
+# API (Express)
+[[ports]]
+localPort = 3001
+externalPort = 3001
+
+# Buyer portal (Next.js)
+[[ports]]
+localPort = 3002
+externalPort = 3002
+
+[deployment]
+build = ["sh", "-c", "git pull --ff-only origin master && corepack enable && pnpm install --frozen-lockfile && pnpm --filter @kicksvault/db generate && pnpm --filter @kicksvault/api build"]
+run = ["sh", "-c", "pnpm --filter @kicksvault/api start"]
+deploymentTarget = "vm"
