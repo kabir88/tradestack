@@ -23,6 +23,6 @@ localPort = 3002
 externalPort = 3002
 
 [deployment]
-build = ["sh", "-c", "corepack enable && pnpm install --frozen-lockfile && pnpm --filter @kicksvault/db generate && pnpm --filter @kicksvault/api build"]
+build = ["sh", "-c", "git pull --ff-only origin master && corepack enable && pnpm install --frozen-lockfile && pnpm --filter @kicksvault/db generate && pnpm --filter @kicksvault/api build"]
 run = ["sh", "-c", "pnpm --filter @kicksvault/api start"]
 deploymentTarget = "vm"

@@ -43,3 +43,11 @@ The `[deployment]` section in `.replit` builds and starts the API only, as a Res
 ## Git
 
 Commit and push from the Replit Git pane or the Shell. Never commit `.env` files. Secrets live only in the Replit Secrets tab.
+
+## Keeping Replit in step with GitHub
+
+Code changes are made outside Replit and pushed to `master`. Replit never edits code.
+
+- The `[deployment]` build command starts with `git pull --ff-only origin master`, so every Publish builds the latest `master`.
+- If a pull fails, the Repl has local edits. Reset it with `git fetch origin && git reset --hard origin/master`, then publish again.
+- The GitHub Action in `.github/workflows/ci.yml` builds the API on every push. A red check means the latest change needs a fix or a revert before publishing.
