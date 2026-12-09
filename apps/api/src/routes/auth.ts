@@ -9,6 +9,7 @@ import { supabase, createAnonClient, adminAuth } from '../lib/supabase';
 import type { ProductSchema } from '../types/tradestack.types';
 import { getCountry, isValidCurrency, isValidLocale, isValidTimeZone } from '../lib/locale';
 import { tenantSettings } from '../services/auth.service';
+import { countItemsInStock } from '../services/plan.service';
 
 const router: IRouter = Router();
 
@@ -112,11 +113,7 @@ router.get(
       const tenant = (user as unknown as { tenant?: unknown }).tenant ?? null;
 
       // Items currently in stock (anything not sold), for the plan usage meter.
-      const { count: itemsInStock } = await supabase
-        .from('pair')
-        .select('id', { count: 'exact', head: true })
-        .eq('tenantId', req.tenant.id)
-        .neq('status', 'SOLD');
+      const itemsInStock = await countItemsInStock(req.tenant.id);
 
       res.json({
         success: true,

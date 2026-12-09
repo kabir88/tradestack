@@ -12,7 +12,7 @@ interface Props {
   settings?: Partial<StoreSettings> | null;
 }
 
-export function PairCard({ pair, tenantSlug, isSneakerMode = true, settings }: Props) {
+export function PairCard({ pair, tenantSlug, isSneakerMode = false, settings }: Props) {
   const cover = pair.photos.find((p) => p.isAuthPhoto) ?? pair.photos[0];
   const brand = pair.colorway.model.brand.name;
   const model = pair.colorway.model.name;

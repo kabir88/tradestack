@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { PLAN_ITEM_LIMITS, PLAN_LABELS, type Plan } from '@tradestack/types';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { PhotoUploader } from '@/components/inventory/PhotoUploader';
@@ -23,6 +25,21 @@ export function AddPairWizard() {
   const [error, setError] = useState('');
   const [createdPairId, setCreatedPairId] = useState<string | null>(null);
   const [createdRef, setCreatedRef] = useState('');
+  const [limitMessage, setLimitMessage] = useState('');
+
+  // Warn up front when the plan is already full, instead of after all three steps.
+  useEffect(() => {
+    api.get<{ tenant?: { plan?: Plan } | null; usage?: { itemsInStock?: number } }>('/auth/me')
+      .then((me) => {
+        const plan = me.tenant?.plan ?? 'FREE';
+        const limit = PLAN_ITEM_LIMITS[plan];
+        const used = me.usage?.itemsInStock ?? 0;
+        if (limit !== null && used >= limit) {
+          setLimitMessage(`Your ${PLAN_LABELS[plan]} plan holds up to ${limit} ${schema.item_name_plural.toLowerCase()} in stock and you have ${used}. Mark sold ${schema.item_name_plural.toLowerCase()} as sold or upgrade your plan to add more.`);
+        }
+      })
+      .catch(() => {});
+  }, [schema.item_name_plural]);
 
   const [step1, setStep1] = useState<Step1Data>({
     brandId: '', modelId: '', colorwayId: '',
@@ -87,6 +104,21 @@ export function AddPairWizard() {
 
   function handlePhotosUploaded(_photos: PairPhoto[]) {
     // Stay on step 3 — user can continue uploading or navigate away
+  }
+
+  if (limitMessage) {
+    return (
+      <div className="max-w-lg mx-auto">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <h2 className="text-sm font-semibold text-amber-900 mb-1">Plan limit reached</h2>
+          <p className="text-sm text-amber-800">{limitMessage}</p>
+          <div className="mt-4 flex gap-3">
+            <Link href="/settings" className="text-sm font-medium text-[#D97706] hover:underline">See your plan</Link>
+            <Link href="/inventory" className="text-sm font-medium text-gray-600 hover:underline">Back to inventory</Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

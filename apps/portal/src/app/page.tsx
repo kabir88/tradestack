@@ -37,7 +37,7 @@ export default async function CataloguePage() {
 
   const { tenant, pairs } = catalogue;
   const schema = tenant.productSchema;
-  const isSneakerMode = !schema || schema.variant_name === 'Colorway';
+  const isSneakerMode = schema?.variant_name === 'Colorway';
   const itemNamePlural = schema?.item_name_plural ?? 'Pairs';
 
   return (
