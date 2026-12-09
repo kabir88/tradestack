@@ -265,4 +265,5 @@ export const SCHEMA_PRESET_META: Record<SchemaPresetKey, { label: string; descri
   general:     { label: 'General',     description: 'Any other product type' },
 };
 
-export const DEFAULT_SCHEMA: ProductSchema = SCHEMA_PRESETS.sneakers;
+/** Used when a business has no saved product type. Every live business has one saved (9 Dec 2026). */
+export const DEFAULT_SCHEMA: ProductSchema = SCHEMA_PRESETS.general;

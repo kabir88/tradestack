@@ -88,8 +88,8 @@ function PairDetailContent({ params }: PageProps) {
 
   const photos = pair.photos;
   const schema = tenant.productSchema;
-  const isSneakerMode = !schema || schema.variant_name === 'Colorway';
-  const isAuthEnabled = schema?.has_authentication ?? true;
+  const isSneakerMode = schema?.variant_name === 'Colorway';
+  const isAuthEnabled = schema?.has_authentication ?? false;
 
   return (
     <div className="min-h-screen bg-white">

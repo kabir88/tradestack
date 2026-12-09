@@ -19,7 +19,7 @@ interface Props {
 export function CartDrawer({ open, onClose, tenantSlug, productSchema }: Props) {
   const { items, total, remove, count } = useCart();
   const { settings } = useTenantPublic(tenantSlug);
-  const isSneakerMode = !productSchema || productSchema.variant_name === 'Colorway';
+  const isSneakerMode = productSchema?.variant_name === 'Colorway';
   const itemLabel = count !== 1
     ? (productSchema?.item_name_plural ?? 'Pairs').toLowerCase()
     : (productSchema?.item_name ?? 'Pair').toLowerCase();

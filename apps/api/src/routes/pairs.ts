@@ -5,6 +5,7 @@ import { tenantMiddleware } from '../middleware/tenant';
 import { requirePermission } from '../middleware/rbac';
 import { PERM } from '../lib/permissions';
 import { pairService } from '../services/pair.service';
+import { itemLimitProblem } from '../services/plan.service';
 
 const router: IRouter = Router();
 
@@ -54,6 +55,12 @@ router.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = req.body as Record<string, unknown>;
+
+      const limitProblem = await itemLimitProblem(req.tenant.id, req.tenant.plan);
+      if (limitProblem) {
+        res.status(402).json({ success: false, error: limitProblem, code: 'PLAN_LIMIT_REACHED' });
+        return;
+      }
 
       // Require either colorwayId (sneaker mode) or variantName (generic mode)
       if (!body['colorwayId'] && !body['variantName']) {

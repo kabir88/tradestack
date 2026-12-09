@@ -23,7 +23,7 @@ export const PLAN_LABELS: Record<Plan, string> = {
   ENTERPRISE: 'Enterprise',
 };
 
-/** Items in stock allowed on each plan (docs/08-build-phases.md). null = unlimited. Not enforced yet. */
+/** Items in stock allowed on each plan (docs/08-build-phases.md). null = unlimited. Enforced when adding items (apps/api/src/lib/plans.ts). */
 export const PLAN_ITEM_LIMITS: Record<Plan, number | null> = {
   FREE: 50,
   GROWTH: null,
