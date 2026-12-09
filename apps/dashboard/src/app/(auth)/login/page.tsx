@@ -57,7 +57,7 @@ export default function LoginPage() {
         </div>
 
         <h2 className="text-xl font-semibold text-white mb-1 text-center">Welcome back</h2>
-        <p className="text-sm text-white/40 mb-7 text-center">Sign in to your vault</p>
+        <p className="text-sm text-white/40 mb-7 text-center">Sign in to your account</p>
 
         {error && (
           <div className="rounded-lg px-4 py-3 mb-5 text-sm text-red-300" style={{ background: 'rgba(239,68,68,0.12)', border: '0.5px solid rgba(239,68,68,0.3)' }}>
@@ -108,9 +108,9 @@ export default function LoginPage() {
 
         <div className="mt-6 pt-5" style={{ borderTop: '0.5px solid rgba(255,255,255,0.08)' }}>
           <p className="text-sm text-center text-white/40">
-            New wholesaler?{' '}
+            New to TradeStack?{' '}
             <Link href="/register" className="text-[#D97706] font-medium hover:text-[#F59E0B] transition-colors">
-              Create your vault →
+              Create an account →
             </Link>
           </p>
         </div>

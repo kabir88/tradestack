@@ -168,7 +168,7 @@ export default function RegisterPage() {
           {/* ── Step 1: Business info ─────────────────────── */}
           {step === 1 && (
             <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}>
-              <h2 className="text-xl font-semibold text-white mb-1 text-center">Create your vault</h2>
+              <h2 className="text-xl font-semibold text-white mb-1 text-center">Create your account</h2>
               <p className="text-sm text-white/40 mb-7 text-center">Set up your wholesale business</p>
 
               <form onSubmit={goNext} className="space-y-4">
@@ -239,7 +239,7 @@ export default function RegisterPage() {
 
               <div className="mt-6 pt-5" style={{ borderTop: '0.5px solid rgba(255,255,255,0.08)' }}>
                 <p className="text-sm text-center text-white/40">
-                  Already have a vault?{' '}
+                  Already have an account?{' '}
                   <Link href="/login" className="text-[#D97706] font-medium hover:text-[#F59E0B] transition-colors">Sign in</Link>
                 </p>
               </div>
@@ -316,7 +316,7 @@ export default function RegisterPage() {
                     disabled={loading}
                     className="flex-1 bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 text-white font-medium rounded-[10px] py-3 text-sm transition-colors"
                   >
-                    {loading ? 'Creating vault…' : 'Create vault'}
+                    {loading ? 'Creating account…' : 'Create account'}
                   </button>
                 </div>
               </form>

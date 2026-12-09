@@ -73,10 +73,14 @@ export const authService = {
 
     const tenant = tenantData as { id: string; slug: string; name: string };
 
-    await supabase
+    const { error: settingsError } = await supabase
       .from('tenant')
       .update({ ...settings, ...(data.productSchema ? { productSchema: data.productSchema } : {}) })
       .eq('id', tenant.id);
+    if (settingsError) {
+      // The account still works with the default settings; the owner can fix them in Settings.
+      console.error(`[auth] could not save settings for new tenant ${tenant.id}:`, settingsError.message);
+    }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: session, error: sessionError } = await (createAnonClient().auth as any).signInWithPassword({
