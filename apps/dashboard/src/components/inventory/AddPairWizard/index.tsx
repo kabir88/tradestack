@@ -147,7 +147,7 @@ export function AddPairWizard() {
         {step === 2 && createdPairId && (
           <div className="space-y-5">
             <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center">
-              <p className="text-xs text-emerald-600 font-medium mb-1">{schema.item_name} added to vault</p>
+              <p className="text-xs text-emerald-600 font-medium mb-1">{schema.item_name} added to inventory</p>
               <p className="text-2xl font-bold font-mono text-emerald-700 tracking-wide">{createdRef}</p>
               <p className="text-xs text-emerald-600 mt-1">Print this ref and attach to the item</p>
             </div>
@@ -179,7 +179,7 @@ export function AddPairWizard() {
               onClick={handleNext}
               className="px-5 py-2.5 text-sm font-medium bg-[#D97706] hover:bg-[#B45309] disabled:opacity-50 text-white rounded-md transition-colors"
             >
-              {submitting ? 'Saving…' : step === 1 ? `Add to vault` : `Next: ${STEPS[step + 1]}`}
+              {submitting ? 'Saving…' : step === 1 ? `Add to inventory` : `Next: ${STEPS[step + 1]}`}
             </button>
           </>
         ) : (

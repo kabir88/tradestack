@@ -14,7 +14,7 @@ export default function NotFound() {
           href="/inventory"
           className="inline-flex w-full items-center justify-center bg-[#D97706] hover:bg-[#B45309] text-white font-medium rounded-[10px] py-3 text-sm transition-colors"
         >
-          Go to your vault
+          Go to your dashboard
         </Link>
       </div>
     </AuthShell>
