@@ -23,7 +23,8 @@ DIRECT_DATABASE_URL="postgresql://postgres:[PASSWORD]@db.[PROJECT_REF].supabase.
 # Supabase
 SUPABASE_URL=https://[PROJECT_REF].supabase.co
 SUPABASE_SERVICE_ROLE_KEY=eyJ...  # From Supabase → Settings → API → service_role key
-# NEVER use the anon key server-side. Always use service_role for API operations.
+# Data access always uses service_role. The anon key is used only for user sign-in calls.
+SUPABASE_ANON_KEY=eyJ...  # From Supabase → Settings → API Keys → legacy anon key
 
 # JWT — must match Supabase JWT secret
 JWT_SECRET=your-supabase-jwt-secret  # From Supabase → Settings → API → JWT Secret
