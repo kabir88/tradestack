@@ -7,7 +7,7 @@ import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import type { OrderRow, OrderStatus } from '@/lib/types';
 import { usePermission } from '@/lib/permissions';
-import { PERM } from '@kicksvault/types';
+import { PERM } from '@tradestack/types';
 
 function formatNGN(n: number) {
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);

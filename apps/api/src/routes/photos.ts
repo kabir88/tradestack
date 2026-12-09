@@ -6,7 +6,7 @@ import { tenantMiddleware } from '../middleware/tenant';
 import { requirePermission } from '../middleware/rbac';
 import { PERM } from '../lib/permissions';
 import { photoService } from '../services/photo.service';
-import type { PhotoAngle } from '../types/kicksvault.types';
+import type { PhotoAngle } from '../types/tradestack.types';
 
 const VALID_ANGLES: PhotoAngle[] = [
   'BOX_LABEL', 'TONGUE_TAG', 'OUTSOLE', 'MIDSOLE_PROFILE', 'TOE_BOX',

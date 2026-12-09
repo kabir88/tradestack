@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { PairStatus } from '../types/kicksvault.types';
+import type { PairStatus } from '../types/tradestack.types';
 import { generateInternalRef } from '../lib/internal-ref';
 import type { AppError } from '../middleware/error';
 

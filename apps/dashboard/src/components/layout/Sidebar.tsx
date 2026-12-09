@@ -11,8 +11,8 @@ import {
   IconSparkles,
 } from '@tabler/icons-react';
 import { getUser } from '@/lib/auth';
-import { PERM, hasPermission } from '@kicksvault/types';
-import type { Permission } from '@kicksvault/types';
+import { PERM, hasPermission } from '@tradestack/types';
+import type { Permission } from '@tradestack/types';
 
 const NAV: Array<{ href: string; label: string; icon: React.ElementType; perm: Permission | null }> = [
   { href: '/inventory', label: 'Inventory', icon: IconBox,      perm: PERM.INVENTORY_READ },

@@ -6,9 +6,9 @@ Replit is the development and demo environment. Supabase, Upstash Redis and the 
 
 | App | Package | Port |
 |-----|---------|------|
-| Dashboard (Next.js) | `@kicksvault/dashboard` | 3000 |
-| API (Express) | `@kicksvault/api` | 3001 |
-| Buyer portal (Next.js) | `@kicksvault/portal` | 3002 |
+| Dashboard (Next.js) | `@tradestack/dashboard` | 3000 |
+| API (Express) | `@tradestack/api` | 3001 |
+| Buyer portal (Next.js) | `@tradestack/portal` | 3002 |
 
 `pnpm dev` starts all three through Turborepo in loose env mode, so Replit Secrets reach every app. The `.replit` file maps the ports.
 
@@ -22,7 +22,7 @@ Replit is the development and demo environment. Supabase, Upstash Redis and the 
 mkdir -p ~/.local/bin && corepack enable --install-directory ~/.local/bin
 export PATH=$HOME/.local/bin:$PATH
 pnpm install
-pnpm --filter @kicksvault/db generate
+pnpm --filter @tradestack/db generate
 pnpm dev
 ```
 
@@ -38,7 +38,7 @@ pnpm dev
 | `JWT_SECRET` | Supabase, Settings, JWT Keys, legacy JWT secret |
 | `DATABASE_URL`, `DIRECT_DATABASE_URL` | Supabase, Connect (pooled and direct strings) |
 | `PORT` | `3001` |
-| `NEXT_PUBLIC_APP_NAME` | `KicksVault` |
+| `NEXT_PUBLIC_APP_NAME` | `TradeStack` |
 
 Public URLs, set to your Replit domain:
 
@@ -58,7 +58,7 @@ The Next.js apps forward `/v1/*` to the API through a same-origin proxy, which a
 `INGESTION_MODE` defaults to `background`, which needs no separate worker. If you set it to `queue`, run the worker as its own process:
 
 ```bash
-pnpm --filter @kicksvault/api workers
+pnpm --filter @tradestack/api workers
 ```
 
 A worker needs an always-on Deployment, because a sleeping Repl stops processing jobs.

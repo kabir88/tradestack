@@ -94,7 +94,7 @@ Day 5: Polish + real data
 **Goal:** Buyers can browse, order, and pay. First real transaction flows through the system.
 
 **Success criteria:**
-- Buyer portal live at `yourfriend.kicksvault.com`
+- Buyer portal live at `yourfriend.tradestack.app`
 - A buyer receives a WhatsApp link, browses the catalogue, and places an order
 - Paystack payment completes and pair status updates to SOLD automatically
 - Wholesaler sees confirmed order in dashboard
@@ -219,7 +219,7 @@ Day 5: Polish + real data
   Step 3: Add your first buyer
   Step 4: Send them your portal link
 - Welcome WhatsApp to new wholesaler after registration
-- Admin dashboard for platform (admin.kicksvault.com)
+- Admin dashboard for platform (admin.tradestack.app)
 ```
 
 ### Week 13 — Second wholesaler

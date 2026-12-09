@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { PhotoAngle } from '../types/kicksvault.types';
+import type { PhotoAngle } from '../types/tradestack.types';
 import type { AppError } from '../middleware/error';
 
 const BUCKET = 'pair-photos';

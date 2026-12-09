@@ -2,7 +2,7 @@
 
 import { useBrands, useModels, useColorways } from '@/hooks/useCatalog';
 import { useSchema } from '@/lib/schema';
-import type { SchemaAttribute } from '@kicksvault/types';
+import type { SchemaAttribute } from '@tradestack/types';
 
 export interface Step1Data {
   // Sneaker / catalog mode

@@ -13,7 +13,7 @@ import { BulkActionBar } from '@/components/inventory/BulkActionBar';
 import { InventorySummaryBar } from '@/components/inventory/InventorySummaryBar';
 import { usePairs, type PairFilters } from '@/hooks/usePairs';
 import { usePermission } from '@/lib/permissions';
-import { PERM } from '@kicksvault/types';
+import { PERM } from '@tradestack/types';
 import { getSchema } from '@/lib/schema';
 
 const PER_PAGE_DEFAULT = 50;

@@ -1,4 +1,4 @@
-import type { ProductSchema } from '@kicksvault/types';
+import type { ProductSchema } from '@tradestack/types';
 
 const TOKEN_KEY = 'kv_token';
 const USER_KEY = 'kv_user';

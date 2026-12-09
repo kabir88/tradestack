@@ -6,7 +6,7 @@ Run these commands exactly in this order:
 
 ```bash
 # 1. Create root directory
-mkdir kicksvault && cd kicksvault
+mkdir tradestack && cd tradestack
 
 # 2. Initialise with Turborepo
 npx create-turbo@latest . --package-manager pnpm
@@ -30,7 +30,7 @@ echo "node_modules\n.env\n.env.local\n.next\ndist\n.turbo" > .gitignore
 ## Complete folder layout
 
 ```
-kicksvault/
+tradestack/
 │
 ├── apps/
 │   │
@@ -273,16 +273,16 @@ packages:
 ### Root `package.json`
 ```json
 {
-  "name": "kicksvault",
+  "name": "tradestack",
   "private": true,
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "type-check": "turbo run type-check",
-    "db:migrate": "pnpm --filter @kicksvault/db migrate",
-    "db:seed": "pnpm --filter @kicksvault/db seed",
-    "db:studio": "pnpm --filter @kicksvault/db studio"
+    "db:migrate": "pnpm --filter @tradestack/db migrate",
+    "db:seed": "pnpm --filter @tradestack/db seed",
+    "db:studio": "pnpm --filter @tradestack/db studio"
   },
   "devDependencies": {
     "turbo": "latest",
@@ -296,19 +296,19 @@ packages:
 
 ## Package naming convention
 
-All internal packages use the `@kicksvault/` scope:
+All internal packages use the `@tradestack/` scope:
 
 | Package | Name in package.json |
 |---|---|
-| `packages/ui` | `@kicksvault/ui` |
-| `packages/db` | `@kicksvault/db` |
-| `packages/types` | `@kicksvault/types` |
+| `packages/ui` | `@tradestack/ui` |
+| `packages/db` | `@tradestack/db` |
+| `packages/types` | `@tradestack/types` |
 
 Import in apps:
 ```typescript
-import { PairCard } from '@kicksvault/ui';
-import { prisma } from '@kicksvault/db';
-import type { PairSummary } from '@kicksvault/types';
+import { PairCard } from '@tradestack/ui';
+import { prisma } from '@tradestack/db';
+import type { PairSummary } from '@tradestack/types';
 ```
 
 ---
@@ -319,7 +319,7 @@ import type { PairSummary } from '@kicksvault/types';
 ```javascript
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ['@kicksvault/ui'],
+  transpilePackages: ['@tradestack/ui'],
   images: {
     domains: ['your-supabase-project.supabase.co'],
   },

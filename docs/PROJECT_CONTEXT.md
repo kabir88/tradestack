@@ -1,12 +1,12 @@
-# KicksVault: Project Context
+# TradeStack: Project Context
 
-This document describes **KicksVault**, a multi-tenant SaaS platform for premium sneaker wholesalers in Nigeria. Read every file in this docs folder before writing any code. This file is the entry point.
+This document describes **TradeStack**, a multi-tenant SaaS platform for premium sneaker wholesalers in Nigeria. Read every file in this docs folder before writing any code. This file is the entry point.
 
 ---
 
 ## What this product is
 
-KicksVault is the complete operating system for a Nigerian premium sneaker (Nike, Jordan, Adidas) wholesale business. It replaces WhatsApp voice notes, physical ledgers, and Excel sheets with a unified platform that handles:
+TradeStack is the complete operating system for a Nigerian premium sneaker (Nike, Jordan, Adidas) wholesale business. It replaces WhatsApp voice notes, physical ledgers, and Excel sheets with a unified platform that handles:
 
 - Per-pair inventory tracking with condition grading and photo documentation
 - Authentication certificate generation for buyers

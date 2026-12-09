@@ -1,7 +1,7 @@
 # 04 — API Specification
 
 ## Base URL
-`https://api.kicksvault.com/v1`
+`https://api.tradestack.app/v1`
 
 ## Authentication header
 All authenticated routes require:

@@ -11,7 +11,7 @@ import {
   IconTrash,
   IconUpload,
 } from '@tabler/icons-react';
-import type { CatalogueDocument, CatalogueDocumentStatus } from '@kicksvault/types';
+import type { CatalogueDocument, CatalogueDocumentStatus } from '@tradestack/types';
 
 const STATUS_STYLE: Record<CatalogueDocumentStatus, string> = {
   QUEUED: 'bg-gray-100 text-gray-600',

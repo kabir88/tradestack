@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import type { ProductSchema, SchemaConditionGrade, SchemaAttribute, SchemaPhotoAngle } from '@kicksvault/types';
+import type { ProductSchema, SchemaConditionGrade, SchemaAttribute, SchemaPhotoAngle } from '@tradestack/types';
 import { Plus, Trash2, GripVertical } from 'lucide-react';
 
 interface Props {

@@ -1,4 +1,4 @@
-import type { PairStatus, PhotoAngle, SourceType, OrderStatus } from '@kicksvault/types';
+import type { PairStatus, PhotoAngle, SourceType, OrderStatus } from '@tradestack/types';
 
 export type { OrderStatus };
 

@@ -8,7 +8,7 @@ import { useOrders } from '@/hooks/useOrders';
 import { api } from '@/lib/api';
 import type { OrderRow } from '@/lib/types';
 import { usePermission } from '@/lib/permissions';
-import { PERM } from '@kicksvault/types';
+import { PERM } from '@tradestack/types';
 
 function formatNGN(n: number) {
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);

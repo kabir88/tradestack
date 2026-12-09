@@ -1,5 +1,5 @@
-import type { ProductSchema } from '@kicksvault/types';
-import { DEFAULT_SCHEMA } from '@kicksvault/types';
+import type { ProductSchema } from '@tradestack/types';
+import { DEFAULT_SCHEMA } from '@tradestack/types';
 import { getUser } from './auth';
 
 export function getSchema(): ProductSchema {

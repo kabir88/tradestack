@@ -6,7 +6,7 @@ import { requireRole } from '../middleware/rbac';
 import { authService } from '../services/auth.service';
 import { buyerAuthService } from '../services/buyer-auth.service';
 import { supabase, createAnonClient, adminAuth } from '../lib/supabase';
-import type { ProductSchema } from '../types/kicksvault.types';
+import type { ProductSchema } from '../types/tradestack.types';
 
 const router: IRouter = Router();
 

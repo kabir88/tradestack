@@ -5,7 +5,7 @@
     {
       "label": "API: dev",
       "type": "shell",
-      "command": "npx pnpm@8.15.0 --filter @kicksvault/api dev",
+      "command": "npx pnpm@8.15.0 --filter @tradestack/api dev",
       "group": "build",
       "isBackground": true,
       "presentation": {
@@ -20,7 +20,7 @@
     {
       "label": "Dashboard: dev",
       "type": "shell",
-      "command": "npx pnpm@8.15.0 --filter @kicksvault/dashboard dev",
+      "command": "npx pnpm@8.15.0 --filter @tradestack/dashboard dev",
       "group": "build",
       "isBackground": true,
       "presentation": {
@@ -35,7 +35,7 @@
     {
       "label": "Portal: dev",
       "type": "shell",
-      "command": "npx pnpm@8.15.0 --filter @kicksvault/portal dev",
+      "command": "npx pnpm@8.15.0 --filter @tradestack/portal dev",
       "group": "build",
       "isBackground": true,
       "presentation": {

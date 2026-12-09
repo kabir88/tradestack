@@ -1,5 +1,5 @@
 {
-  "name": "@kicksvault/dashboard",
+  "name": "@tradestack/dashboard",
   "version": "0.0.1",
   "private": true,
   "scripts": {
@@ -10,8 +10,8 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@kicksvault/types": "workspace:*",
-    "@kicksvault/ui": "workspace:*",
+    "@tradestack/types": "workspace:*",
+    "@tradestack/ui": "workspace:*",
     "@tabler/icons-react": "^3.44.0",
     "lucide-react": "^1.16.0",
     "motion": "^12.39.0",

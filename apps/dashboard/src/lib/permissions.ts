@@ -1,4 +1,4 @@
-import { hasPermission, getPresetLabel, type Permission } from '@kicksvault/types';
+import { hasPermission, getPresetLabel, type Permission } from '@tradestack/types';
 import { getUser } from './auth';
 
 export function usePermission(perm: Permission): boolean {

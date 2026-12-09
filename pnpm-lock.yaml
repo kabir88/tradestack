@@ -110,10 +110,10 @@ importers:
 
   apps/dashboard:
     dependencies:
-      '@kicksvault/types':
+      '@tradestack/types':
         specifier: workspace:*
         version: link:../../packages/types
-      '@kicksvault/ui':
+      '@tradestack/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@tabler/icons-react':
@@ -165,10 +165,10 @@ importers:
 
   apps/portal:
     dependencies:
-      '@kicksvault/types':
+      '@tradestack/types':
         specifier: workspace:*
         version: link:../../packages/types
-      '@kicksvault/ui':
+      '@tradestack/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       next:

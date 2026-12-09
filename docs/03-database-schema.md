@@ -21,7 +21,7 @@ datasource db {
 
 model Tenant {
   id          String   @id @default(uuid())
-  slug        String   @unique // used in subdomain: slug.kicksvault.com
+  slug        String   @unique // used in subdomain: slug.tradestack.app
   name        String   // wholesaler's business name
   plan        Plan     @default(FREE)
   isActive    Boolean  @default(true)
@@ -465,7 +465,7 @@ Same reason. The pair record might be updated (e.g. if cost data was entered inc
 Computing `daysHeld = NOW() - acquiredAt` on every inventory query across thousands of pairs would be expensive. A nightly job updates it once. The stored value is fast to query and sort on. It is correct to within 24 hours — sufficient for the use case.
 
 ### Why `shareToken` on `AuthCertificate`
-Certificates are shared with buyers who are not logged in. The share token is a random UUID embedded in a public URL: `cert.kicksvault.com/[shareToken]`. The token is unguessable and not tied to authentication — it is a capability URL. The pair's identity is never in the URL itself.
+Certificates are shared with buyers who are not logged in. The share token is a random UUID embedded in a public URL: `cert.tradestack.app/[shareToken]`. The token is unguessable and not tied to authentication — it is a capability URL. The pair's identity is never in the URL itself.
 
 ### Why `PriceSnapshot` stores the exchange rate at snapshot time
 The NGN/USD rate fluctuates daily. A pair bought when $1 = ₦1,500 has a different profit profile than the same pair when $1 = ₦1,800. Storing the rate at snapshot time means historical margin calculations are accurate and comparable across time.

@@ -6,7 +6,7 @@
 ┌─────────────────────────────────────────────────────────┐
 │                        CLIENT LAYER                      │
 │                                                         │
-│  app.kicksvault.com          [tenant].kicksvault.com    │
+│  app.tradestack.app          [tenant].tradestack.app    │
 │  Admin Dashboard             Buyer Portal               │
 │  Next.js 14 (App Router)     Next.js 14 (App Router)    │
 │  Deployed on Vercel          Deployed on Vercel         │
@@ -16,7 +16,7 @@
 ┌─────────────────────────────────────────────────────────┐
 │                        API LAYER                         │
 │                                                         │
-│             api.kicksvault.com                          │
+│             api.tradestack.app                          │
 │             Node.js + Express + TypeScript              │
 │             Deployed on Railway                         │
 │                                                         │
@@ -79,10 +79,10 @@ Even if application code has a bug that forgets to filter by tenant, the databas
 ### Tenant routing
 
 Subdomains route requests to the correct surface:
-- `app.kicksvault.com` → Admin Dashboard
-- `*.kicksvault.com` → Buyer Portal (tenant slug extracted from subdomain)
-- `admin.kicksvault.com` → Platform Admin (restricted)
-- `api.kicksvault.com` → API server
+- `app.tradestack.app` → Admin Dashboard
+- `*.tradestack.app` → Buyer Portal (tenant slug extracted from subdomain)
+- `admin.tradestack.app` → Platform Admin (restricted)
+- `api.tradestack.app` → API server
 
 Next.js middleware handles subdomain detection and passes the `tenantSlug` as a header/cookie to downstream components.
 
@@ -131,7 +131,7 @@ Next.js middleware handles subdomain detection and passes the `tenantSlug` as a 
 ## API design
 
 ### Base URL
-`https://api.kicksvault.com/v1`
+`https://api.tradestack.app/v1`
 
 ### Standard response envelope
 ```typescript

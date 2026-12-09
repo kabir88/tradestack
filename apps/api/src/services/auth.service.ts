@@ -1,6 +1,6 @@
 import { supabase, createAnonClient, adminAuth } from '../lib/supabase';
 import type { AppError } from '../middleware/error';
-import type { ProductSchema } from '../types/kicksvault.types';
+import type { ProductSchema } from '../types/tradestack.types';
 
 function appError(message: string, statusCode: number, code: string): AppError {
   const err = new Error(message) as AppError;

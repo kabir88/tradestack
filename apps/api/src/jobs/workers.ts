@@ -6,7 +6,7 @@ import { getAssistantDb } from '../lib/assistant/tenant-db';
 import { getEmbeddingProvider } from '../lib/assistant/embeddings';
 
 /**
- * Long-running worker process (`pnpm --filter @kicksvault/api workers` after a
+ * Long-running worker process (`pnpm --filter @tradestack/api workers` after a
  * build). Run it on Railway or Render: Vercel functions cannot host a worker.
  */
 function start(): void {

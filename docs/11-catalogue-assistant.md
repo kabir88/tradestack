@@ -68,8 +68,8 @@ The `catalogue_assistant` role has no `BYPASSRLS`, has `FORCE ROW LEVEL SECURITY
 2. **Environment** (`apps/api/.env`, see `.env.example`): `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `ASSISTANT_DATABASE_URL` (or `DIRECT_DATABASE_URL`), `UPSTASH_REDIS_URL`. In production also set `ASSISTANT_DB_SSL_CA`.
 3. **Ingestion.** By default (`INGESTION_MODE=background`) documents are processed right after the upload response; on Vercel, `waitUntil` keeps the function alive until it finishes, so no extra service is needed. To move to the BullMQ queue with retries, set `INGESTION_MODE=queue` and run the worker as a long-lived service (Railway or Render):
    ```bash
-   pnpm --filter @kicksvault/api build
-   pnpm --filter @kicksvault/api workers
+   pnpm --filter @tradestack/api build
+   pnpm --filter @tradestack/api workers
    ```
 4. **Embeddings.** Without `VOYAGE_API_KEY` the assistant falls back to keyword-level local embeddings. Each document records the model that embedded it and search only compares matching vectors, so after adding the key, press **Sync** and **Reindex** on older documents.
 5. **First use.** Open Assistant in the dashboard, press **Sync** to index current inventory, then upload policies or product sheets.
@@ -77,7 +77,7 @@ The `catalogue_assistant` role has no `BYPASSRLS`, has `FORCE ROW LEVEL SECURITY
 ## Tests
 
 ```bash
-pnpm --filter @kicksvault/api test
+pnpm --filter @tradestack/api test
 ```
 
 49 tests across three suites. The database suites run the real migration on PGlite (Postgres compiled to WebAssembly, with pgvector), so RLS, column grants and vector search are exercised without Docker or a cloud database.

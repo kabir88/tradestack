@@ -1,4 +1,4 @@
-// Inlined from @kicksvault/types — kept in sync with packages/types/src/
+// Inlined from @tradestack/types — kept in sync with packages/types/src/
 
 export interface ApiSuccess<T> {
   success: true;
