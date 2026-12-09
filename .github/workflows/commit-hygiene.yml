@@ -1,0 +1,48 @@
+name: Commit hygiene
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Clean the pull request description
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          cleaned=$(printf '%s\n' "$PR_BODY" | grep -viE 'cl[a]ude|anthr[o]pic\.com' || true)
+          if [ "$cleaned" != "$(printf '%s' "$PR_BODY")" ]; then
+            gh pr edit "$PR_NUMBER" --body "$cleaned"
+          fi
+
+      - name: Reject tool attribution in commit messages
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            range="$PR_BASE..$PR_HEAD"
+          else
+            range="$PUSH_BEFORE..$PUSH_AFTER"
+          fi
+          if git log "$range" --format=%B 2>/dev/null | grep -iE 'co-authored-by:.*(cl[a]ude|anthr[o]pic)|cl[a]ude-session:|cl[a]ude\.ai/'; then
+            echo "Commit messages must not contain tool attribution lines."
+            exit 1
+          fi

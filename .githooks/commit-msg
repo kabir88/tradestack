@@ -1,0 +1,5 @@
+#!/bin/sh
+# Removes tool attribution trailers from commit messages before they are saved.
+f="$1"
+grep -viE 'co-authored-by:.*(cl[a]ude|anthr[o]pic)|cl[a]ude-session:|cl[a]ude\.ai/' "$f" > "$f.clean" || true
+mv "$f.clean" "$f"
