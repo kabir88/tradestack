@@ -91,7 +91,7 @@ function ResetPasswordContent() {
     return (
       <div className="text-center py-4">
         <div className="w-8 h-8 border-2 border-[#D97706] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-sm text-gray-500">Verifying reset link…</p>
+        <p className="text-sm text-white/50">Verifying reset link…</p>
       </div>
     );
   }
@@ -99,15 +99,15 @@ function ResetPasswordContent() {
   if (stage === 'error') {
     return (
       <div className="text-center space-y-4">
-        <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 bg-red-500/15 rounded-full flex items-center justify-center mx-auto">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-red-500">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
             <line x1="12" y1="9" x2="12" y2="13"/>
             <line x1="12" y1="17" x2="12.01" y2="17"/>
           </svg>
         </div>
-        <h2 className="text-lg font-semibold text-gray-900">Reset link problem</h2>
-        <p className="text-sm text-gray-500">{error}</p>
+        <h2 className="text-lg font-semibold text-white">Reset link problem</h2>
+        <p className="text-sm text-white/50">{error}</p>
         <a href="/forgot-password" className="inline-block text-sm text-[#D97706] font-medium hover:underline">
           Request a new reset link
         </a>
@@ -117,46 +117,48 @@ function ResetPasswordContent() {
 
   return (
     <>
-      <h2 className="text-xl font-semibold text-gray-900 mb-1">Set a new password</h2>
-      <p className="text-sm text-gray-500 mb-6">
+      <h2 className="text-xl font-semibold text-white mb-1">Set a new password</h2>
+      <p className="text-sm text-white/50 mb-6">
         Choose a strong password for your TradeStack account.
       </p>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-4">
+        <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-lg px-4 py-3 mb-4">
           {error}
         </div>
       )}
 
       <form onSubmit={(e) => { void handleSetPassword(e); }} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">New password</label>
+          <label htmlFor="rp-1" className="block text-xs font-medium text-white/60 mb-1.5">New password</label>
           <input
-            type="password"
+            id="rp-1"
+type="password"
             required
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
+            className="w-full rounded-[10px] px-3.5 py-3 text-sm text-white outline-none transition-all bg-white/[0.06] border border-white/[0.12] placeholder:text-white/30 focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20"
             placeholder="At least 8 characters"
             autoFocus
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Confirm password</label>
+          <label htmlFor="rp-2" className="block text-xs font-medium text-white/60 mb-1.5">Confirm password</label>
           <input
-            type="password"
+            id="rp-2"
+type="password"
             required
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706]"
+            className="w-full rounded-[10px] px-3.5 py-3 text-sm text-white outline-none transition-all bg-white/[0.06] border border-white/[0.12] placeholder:text-white/30 focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20"
             placeholder="Repeat your password"
           />
         </div>
         <button
           type="submit"
           disabled={submitting}
-          className="w-full bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 text-white font-medium rounded-lg py-2.5 text-sm transition-colors"
+          className="w-full bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 text-white font-medium rounded-[10px] py-3 text-sm transition-colors"
         >
           {submitting ? 'Saving…' : 'Set new password'}
         </button>
@@ -171,7 +173,7 @@ export default function ResetPasswordPage() {
       <Suspense fallback={
         <div className="text-center py-4">
           <div className="w-8 h-8 border-2 border-[#D97706] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm text-gray-500">Loading…</p>
+          <p className="text-sm text-white/50">Loading…</p>
         </div>
       }>
         <ResetPasswordContent />

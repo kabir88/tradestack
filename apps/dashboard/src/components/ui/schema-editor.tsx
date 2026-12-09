@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { ProductSchema, SchemaConditionGrade, SchemaAttribute, SchemaPhotoAngle } from '@kicksvault/types';
 import { Plus, Trash2, GripVertical } from 'lucide-react';
 
@@ -11,6 +11,7 @@ interface Props {
 }
 
 export default function SchemaEditor({ schema, onChange, compact = false }: Props) {
+  const idBase = useId();
   const [activeSection, setActiveSection] = useState<'basics' | 'grades' | 'attributes' | 'photos'>('basics');
 
   const sections = [
@@ -25,12 +26,13 @@ export default function SchemaEditor({ schema, onChange, compact = false }: Prop
     : 'w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500';
 
   // ── Basics ────────────────────────────────────────────────
-  const BasicsSection = () => (
+  const basicsSection = () => (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Item name (singular)</label>
+          <label className="block text-xs font-medium text-gray-600 mb-1" htmlFor={`${idBase}-item_name`}>Item name (singular)</label>
           <input
+            id={`${idBase}-item_name`}
             type="text"
             value={schema.item_name}
             onChange={e => onChange({ ...schema, item_name: e.target.value })}
@@ -39,8 +41,9 @@ export default function SchemaEditor({ schema, onChange, compact = false }: Prop
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Item name (plural)</label>
+          <label className="block text-xs font-medium text-gray-600 mb-1" htmlFor={`${idBase}-item_name_plural`}>Item name (plural)</label>
           <input
+            id={`${idBase}-item_name_plural`}
             type="text"
             value={schema.item_name_plural}
             onChange={e => onChange({ ...schema, item_name_plural: e.target.value })}
@@ -49,8 +52,9 @@ export default function SchemaEditor({ schema, onChange, compact = false }: Prop
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Variant name (singular)</label>
+          <label className="block text-xs font-medium text-gray-600 mb-1" htmlFor={`${idBase}-variant_name`}>Variant name (singular)</label>
           <input
+            id={`${idBase}-variant_name`}
             type="text"
             value={schema.variant_name}
             onChange={e => onChange({ ...schema, variant_name: e.target.value })}
@@ -59,8 +63,9 @@ export default function SchemaEditor({ schema, onChange, compact = false }: Prop
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Variant name (plural)</label>
+          <label className="block text-xs font-medium text-gray-600 mb-1" htmlFor={`${idBase}-variant_name_plural`}>Variant name (plural)</label>
           <input
+            id={`${idBase}-variant_name_plural`}
             type="text"
             value={schema.variant_name_plural}
             onChange={e => onChange({ ...schema, variant_name_plural: e.target.value })}
@@ -89,7 +94,7 @@ export default function SchemaEditor({ schema, onChange, compact = false }: Prop
   );
 
   // ── Grades ────────────────────────────────────────────────
-  const GradesSection = () => {
+  const gradesSection = () => {
     function addGrade() {
       const g: SchemaConditionGrade = { value: '', label: '', desc: '', score: 80 };
       onChange({ ...schema, condition_grades: [...schema.condition_grades, g] });
@@ -153,7 +158,7 @@ export default function SchemaEditor({ schema, onChange, compact = false }: Prop
   };
 
   // ── Attributes ────────────────────────────────────────────
-  const AttributesSection = () => {
+  const attributesSection = () => {
     function addAttr() {
       const a: SchemaAttribute = { key: '', label: '', type: 'text', required: false };
       onChange({ ...schema, attributes: [...schema.attributes, a] });
@@ -228,7 +233,7 @@ export default function SchemaEditor({ schema, onChange, compact = false }: Prop
   };
 
   // ── Photos ────────────────────────────────────────────────
-  const PhotosSection = () => {
+  const photosSection = () => {
     function addAngle() {
       const p: SchemaPhotoAngle = { key: '', label: '', required: false };
       onChange({ ...schema, photo_angles: [...schema.photo_angles, p] });
@@ -301,10 +306,10 @@ export default function SchemaEditor({ schema, onChange, compact = false }: Prop
         ))}
       </div>
 
-      {activeSection === 'basics'     && <BasicsSection />}
-      {activeSection === 'grades'     && <GradesSection />}
-      {activeSection === 'attributes' && <AttributesSection />}
-      {activeSection === 'photos'     && <PhotosSection />}
+      {activeSection === 'basics'     && basicsSection()}
+      {activeSection === 'grades'     && gradesSection()}
+      {activeSection === 'attributes' && attributesSection()}
+      {activeSection === 'photos'     && photosSection()}
     </div>
   );
 }
