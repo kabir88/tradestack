@@ -67,8 +67,10 @@ export default function LoginPage() {
 
         <form onSubmit={(e) => { void handleSubmit(e); }} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-white/60 mb-1.5">Email</label>
+            <label htmlFor="login-email" className="block text-xs font-medium text-white/60 mb-1.5">Email</label>
             <input
+              id="login-email"
+              autoComplete="email"
               type="email"
               required
               value={email}
@@ -79,12 +81,14 @@ export default function LoginPage() {
           </div>
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-medium text-white/60">Password</label>
+              <label htmlFor="login-password" className="block text-xs font-medium text-white/60">Password</label>
               <Link href="/forgot-password" className="text-xs text-[#D97706] hover:text-[#F59E0B] transition-colors">
                 Forgot password?
               </Link>
             </div>
             <input
+              id="login-password"
+              autoComplete="current-password"
               type="password"
               required
               value={password}

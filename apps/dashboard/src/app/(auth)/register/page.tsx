@@ -90,9 +90,26 @@ export default function RegisterPage() {
     setStep(prev => prev - 1);
   }
 
+  function schemaProblem(s: ProductSchema): string | null {
+    if (!s.item_name.trim()) return 'Add an item name (singular) under Names, e.g. "Item".';
+    if (!s.item_name_plural.trim()) return 'Add an item name (plural) under Names, e.g. "Items".';
+    if (!s.variant_name.trim()) return 'Add a variant name (singular) under Names, e.g. "Model".';
+    if (!s.variant_name_plural.trim()) return 'Add a variant name (plural) under Names, e.g. "Models".';
+    if (s.condition_grades.length === 0) return 'Add at least one condition grade.';
+    if (s.condition_grades.some(g => !g.label.trim())) return 'Every condition grade needs a name.';
+    if (s.attributes.some(a => !a.label.trim())) return 'Every attribute needs a name.';
+    if (s.photo_angles.some(p => !p.label.trim())) return 'Every photo angle needs a name.';
+    return null;
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
+    const problem = schemaProblem(schema);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setLoading(true);
     try {
       const data = await api.post<RegisterResponse>('/auth/register-tenant', {
@@ -107,7 +124,7 @@ export default function RegisterPage() {
       setUser({ ...data.user, productSchema: schema });
       router.push('/inventory');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Registration failed');
+      setError(err instanceof ApiError ? err.message : 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -155,18 +172,18 @@ export default function RegisterPage() {
               <form onSubmit={goNext} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className={labelClass}>First name</label>
-                    <input type="text" required value={form.firstName} onChange={set('firstName')} className={inputClass} />
+                    <label htmlFor="reg-first-name" className={labelClass}>First name</label>
+                    <input id="reg-first-name" type="text" required value={form.firstName} onChange={set('firstName')} className={inputClass} />
                   </div>
                   <div>
-                    <label className={labelClass}>Last name</label>
-                    <input type="text" required value={form.lastName} onChange={set('lastName')} className={inputClass} />
+                    <label htmlFor="reg-last-name" className={labelClass}>Last name</label>
+                    <input id="reg-last-name" type="text" required value={form.lastName} onChange={set('lastName')} className={inputClass} />
                   </div>
                 </div>
 
                 <div>
-                  <label className={labelClass}>Business name</label>
-                  <input
+                  <label htmlFor="reg-business-name" className={labelClass}>Business name</label>
+                  <input id="reg-business-name"
                     type="text" required value={form.tenantName}
                     onChange={handleNameChange}
                     placeholder="Lagos Kicks Co."
@@ -175,7 +192,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className={labelClass}>Vault URL slug</label>
+                  <label htmlFor="reg-slug" className={labelClass}>Vault URL slug</label>
                   <div
                     className="flex items-center rounded-[10px] overflow-hidden transition-all border border-white/[0.12] focus-within:border-[#D97706] focus-within:ring-2 focus-within:ring-[#D97706]/20"
                     style={{ background: 'rgba(255,255,255,0.06)' }}
@@ -183,7 +200,7 @@ export default function RegisterPage() {
                     <span className="px-3 py-3 text-white/30 text-sm border-r border-white/[0.12] select-none whitespace-nowrap">
                       tradestack.co/
                     </span>
-                    <input
+                    <input id="reg-slug"
                       type="text" required pattern="[a-z0-9\-]+"
                       value={form.tenantSlug} onChange={set('tenantSlug')}
                       placeholder="lagos-kicks"
@@ -194,13 +211,13 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className={labelClass}>Email</label>
-                  <input type="email" required value={form.email} onChange={set('email')} placeholder="you@example.com" className={inputClass} />
+                  <label htmlFor="reg-email" className={labelClass}>Email</label>
+                  <input id="reg-email" type="email" autoComplete="email" required value={form.email} onChange={set('email')} placeholder="you@example.com" className={inputClass} />
                 </div>
 
                 <div>
-                  <label className={labelClass}>Password</label>
-                  <input type="password" required minLength={8} value={form.password} onChange={set('password')} placeholder="Min 8 characters" className={inputClass} />
+                  <label htmlFor="reg-password" className={labelClass}>Password</label>
+                  <input id="reg-password" type="password" autoComplete="new-password" required minLength={8} value={form.password} onChange={set('password')} placeholder="Min 8 characters" className={inputClass} />
                 </div>
 
                 <button type="submit" className="w-full bg-[#D97706] hover:bg-[#B45309] text-white font-medium rounded-[10px] py-3 text-sm transition-colors flex items-center justify-center gap-2 mt-1">

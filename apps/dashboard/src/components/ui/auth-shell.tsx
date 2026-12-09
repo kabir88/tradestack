@@ -1,20 +1,31 @@
-import type { ReactNode } from 'react';
+'use client';
 
+import type { ReactNode } from 'react';
+import { motion } from 'motion/react';
+import BeamsBackground from '@/components/ui/beams-background';
+
+/** Card used by the secondary auth pages, matching the login and register screens. */
 export default function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-[400px] bg-white rounded-2xl shadow-2xl px-8 py-10">
-        <div className="flex justify-center mb-6">
-          <div className="w-10 h-10 bg-[#D97706] rounded-lg flex items-center justify-center">
-            <svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-              <path d="M2 16c0 0 2-2 5-2s6 3 9 3 5-2 5-2" />
-              <path d="M2 16c1-4 4-7 8-8l1 3" />
-              <path d="M10 11l3-3 2 2 3-4" />
-            </svg>
-          </div>
+    <BeamsBackground>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: 'easeOut' }}
+        className="w-full max-w-[400px]"
+        style={{
+          background: 'rgba(255,255,255,0.04)',
+          border: '0.5px solid rgba(217,119,6,0.3)',
+          backdropFilter: 'blur(24px)',
+          borderRadius: '16px',
+          padding: '40px 36px',
+        }}
+      >
+        <div className="flex justify-center mb-7">
+          <img src="/logo-icon-dark.svg" alt="TradeStack" style={{ height: 36, width: 'auto' }} />
         </div>
         {children}
-      </div>
-    </div>
+      </motion.div>
+    </BeamsBackground>
   );
 }
