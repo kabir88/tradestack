@@ -1,6 +1,7 @@
-function formatNGN(amount: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(amount);
-}
+import { formatMoney } from '../lib/locale';
+
+type Money = { currency: string; locale: string };
+const DEFAULT_MONEY: Money = { currency: 'NGN', locale: 'en-NG' };
 
 function credentials(): { sid: string; token: string; from: string } | null {
   const sid = process.env['TWILIO_ACCOUNT_SID'] ?? '';
@@ -43,14 +44,24 @@ export const whatsappService = {
     orderId: string;
     totalAmount: number;
     itemCount: number;
-    paymentUrl: string;
+    /** Omitted when online payment isn't available for the store's currency. */
+    paymentUrl?: string | null;
+    storeName?: string;
+    money?: Money;
+    itemName?: { singular: string; plural: string };
   }) {
+    const money = params.money ?? DEFAULT_MONEY;
+    const items = params.itemName ?? { singular: 'item', plural: 'items' };
+    const itemWord = (params.itemCount === 1 ? items.singular : items.plural).toLowerCase();
+    const paymentLine = params.paymentUrl
+      ? `Tap the link below to complete your payment:\n${params.paymentUrl}\n\n`
+      : `We'll be in touch shortly about payment.\n\n`;
     const message =
-      `Hi ${params.buyerName}! 👟\n\n` +
-      `Your order has been placed with *${params.itemCount} pair${params.itemCount !== 1 ? 's' : ''}* totalling *${formatNGN(params.totalAmount)}*.\n\n` +
+      `Hi ${params.buyerName}! 🛍️\n\n` +
+      `Your order has been placed with *${params.itemCount} ${itemWord}* totalling *${formatMoney(params.totalAmount, money)}*.\n\n` +
       `Order ref: \`${params.orderId.slice(0, 8).toUpperCase()}\`\n\n` +
-      `Tap the link below to complete your payment:\n${params.paymentUrl}\n\n` +
-      `_TradeStack_`;
+      paymentLine +
+      `_${params.storeName ?? 'TradeStack'}_`;
     await send(phone, message);
   },
 
@@ -58,13 +69,16 @@ export const whatsappService = {
     buyerName: string;
     orderId: string;
     totalAmount: number;
+    storeName?: string;
+    money?: Money;
   }) {
+    const money = params.money ?? DEFAULT_MONEY;
     const message =
       `Payment confirmed! ✅\n\n` +
-      `Hi ${params.buyerName}, we've received your payment of *${formatNGN(params.totalAmount)}*.\n\n` +
+      `Hi ${params.buyerName}, we've received your payment of *${formatMoney(params.totalAmount, money)}*.\n\n` +
       `Order ref: \`${params.orderId.slice(0, 8).toUpperCase()}\`\n\n` +
       `We'll be in touch shortly to arrange delivery. Thanks for shopping with us! 🙏\n\n` +
-      `_TradeStack_`;
+      `_${params.storeName ?? 'TradeStack'}_`;
     await send(phone, message);
   },
 };

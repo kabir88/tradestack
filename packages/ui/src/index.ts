@@ -1,13 +1,3 @@
-export { default as Button } from './components/Button';
-export { default as Input } from './components/Input';
-export { default as Card } from './components/Card';
-export { default as Badge } from './components/Badge';
-export { default as Table } from './components/Table';
-export { default as Modal } from './components/Modal';
-export { default as Skeleton } from './components/Skeleton';
-export { default as ErrorState } from './components/ErrorState';
-export { default as EmptyState } from './components/EmptyState';
-export { default as PairCard } from './components/PairCard';
-export { default as ConditionBadge } from './components/ConditionBadge';
-export { default as PriceDisplay } from './components/PriceDisplay';
-export { default as StatusBadge } from './components/StatusBadge';
+// Shared UI components live here once they are extracted from the apps.
+// Today the package only provides the shared Tailwind preset (./tailwind.config).
+export {};

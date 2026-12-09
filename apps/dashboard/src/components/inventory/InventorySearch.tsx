@@ -2,6 +2,7 @@
 
 import { useRef, useEffect } from 'react';
 import { IconSearch, IconX } from '@tabler/icons-react';
+import { useSchema } from '@/lib/schema';
 
 interface Props {
   value: string;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function InventorySearch({ value, onChange, focusSignal }: Props) {
+  const schema = useSchema();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -26,7 +28,7 @@ export function InventorySearch({ value, onChange, focusSignal }: Props) {
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Search pairs  /"
+        placeholder={`Search ${schema.item_name_plural.toLowerCase()}  /`}
         className="w-full border border-gray-200 rounded-xl pl-9 pr-9 py-2.5 text-sm bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#D97706] focus:border-[#D97706] transition-colors"
       />
       {value && (

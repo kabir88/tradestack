@@ -11,14 +11,9 @@ import { PairStatusBadge } from './PairStatusBadge';
 import type { PairRow, Pagination } from '@/lib/types';
 import type { ColumnKey } from './ColumnVisibilityPopover';
 import { getSchema } from '@/lib/schema';
+import { money } from '@/lib/money';
 
 export type GroupByKey = 'none' | 'brand' | 'model' | 'status' | 'colorway';
-
-function formatNGN(amount: number) {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency', currency: 'NGN', maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 function scoreColor(score: number): string {
   if (score >= 95) return 'bg-[#D1FAE5] text-[#065F46]';
@@ -163,18 +158,18 @@ function PairRow({
         <span className="hidden md:block"><PairStatusBadge status={pair.status} /></span>
       )}
       {visible.includes('asking') && (
-        <span className="hidden md:block text-sm font-medium text-gray-900">{formatNGN(pair.askingPrice)}</span>
+        <span className="hidden md:block text-sm font-medium text-gray-900">{money(pair.askingPrice)}</span>
       )}
       {visible.includes('market') && (
         <span className="hidden md:block text-sm text-gray-500">
-          {market != null ? formatNGN(market) : '—'}
+          {market != null ? money(market) : '—'}
         </span>
       )}
       {visible.includes('profit') && (
         <span className={`hidden md:block text-sm font-medium ${
           profit == null ? 'text-gray-400' : profit >= 0 ? 'text-emerald-600' : 'text-red-600'
         }`}>
-          {profit == null ? '—' : (profit >= 0 ? '+' : '') + formatNGN(profit)}
+          {profit == null ? '—' : (profit >= 0 ? '+' : '') + money(profit)}
         </span>
       )}
       {visible.includes('days_held') && (
@@ -184,7 +179,7 @@ function PairRow({
         <span className="hidden md:block text-xs text-gray-400 truncate">{pair.source?.name ?? '—'}</span>
       )}
       {visible.includes('cost') && (
-        <span className="hidden md:block text-sm text-gray-500">{formatNGN(pair.costPrice)}</span>
+        <span className="hidden md:block text-sm text-gray-500">{money(pair.costPrice)}</span>
       )}
 
       <Link href={`/inventory/${pair.id}`} className="shrink-0 hidden md:block">
@@ -223,7 +218,6 @@ function GroupSection({
   itemNamePlural: string;
 }) {
   const allSelected = pairs.every((p) => selectedIds.includes(p.id));
-  const fmt = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 });
 
   return (
     <div className="mb-2">
@@ -236,7 +230,7 @@ function GroupSection({
         />
         <span className="text-sm font-semibold text-gray-700">{title}</span>
         <span className="text-xs text-gray-400">{pairs.length} {itemNamePlural.toLowerCase()}</span>
-        <span className="text-xs text-gray-400 ml-auto">{fmt.format(value)}</span>
+        <span className="text-xs text-gray-400 ml-auto">{money(value)}</span>
       </div>
       {pairs.map((pair) => (
         <PairRow

@@ -44,6 +44,8 @@ export interface TenantPublic {
   name: string;
   slug: string;
   productSchema?: TenantSchema | null;
+  /** Store country, currency, locale and timezone. Missing on older API responses. */
+  settings?: { country: string; currency: string; locale: string; timezone: string } | null;
 }
 
 export interface CartItem {

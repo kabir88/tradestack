@@ -5,6 +5,7 @@ import { IconX } from '@tabler/icons-react';
 import { useBrands, useModels, useSources } from '@/hooks/useCatalog';
 import { getSchema } from '@/lib/schema';
 import type { PairFilters } from '@/hooks/usePairs';
+import { currencySymbol } from '@/lib/money';
 
 const GRADES = getSchema().condition_grades.map((g) => g.value);
 const STATUSES = ['AVAILABLE', 'RESERVED', 'CONSIGNED', 'SOLD', 'RETURNED'];
@@ -225,7 +226,7 @@ export function AdvancedFiltersPanel({ open, filters, onApply, onClear }: Props)
 
         <RangeInput
           label="Asking price"
-          prefix="₦"
+          prefix={currencySymbol()}
           minVal={local.askingPriceMin}
           maxVal={local.askingPriceMax}
           onMinChange={(v) => set('askingPriceMin', v)}

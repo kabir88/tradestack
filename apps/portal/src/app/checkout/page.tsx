@@ -9,10 +9,7 @@ import { StorefrontHeader } from '@/components/StorefrontHeader';
 import { useCart } from '@/lib/cart';
 import { useTenantPublic } from '@/lib/tenant';
 import { apiFetch, ApiError } from '@/lib/api';
-
-function formatNGN(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
-}
+import { formatPrice, previewPhone, storeCallingCode } from '@/lib/money';
 
 type Stage = 'contact' | 'otp' | 'done';
 
@@ -39,7 +36,7 @@ function CheckoutContent() {
   const searchParams = useSearchParams();
   const tenantSlug = searchParams.get('tenant') ?? '';
   const { items, total, count, clear } = useCart();
-  const { schema, isSneakerMode } = useTenantPublic(tenantSlug);
+  const { schema, isSneakerMode, settings } = useTenantPublic(tenantSlug);
   const itemLabel = count !== 1
     ? (schema?.item_name_plural ?? 'Pairs').toLowerCase()
     : (schema?.item_name ?? 'Pair').toLowerCase();
@@ -145,11 +142,11 @@ function CheckoutContent() {
           <div className="space-y-5">
             {/* Order summary */}
             <div className="bg-white rounded-2xl p-4 shadow-sm">
-              <p className="text-sm font-semibold text-gray-900 mb-3">{count} {itemLabel} · {formatNGN(total)}</p>
+              <p className="text-sm font-semibold text-gray-900 mb-3">{count} {itemLabel} · {formatPrice(total, settings)}</p>
               {items.map((item) => (
                 <div key={item.pairId} className="flex justify-between py-1.5 text-sm border-t border-gray-50">
                   <span className="text-gray-600 line-clamp-1 max-w-[70%]">{item.name}{isSneakerMode ? ` · US ${item.sizeUs}` : ''}</span>
-                  <span className="font-medium text-gray-900">{formatNGN(item.askingPrice)}</span>
+                  <span className="font-medium text-gray-900">{formatPrice(item.askingPrice, settings)}</span>
                 </div>
               ))}
             </div>
@@ -167,15 +164,16 @@ function CheckoutContent() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Phone number</label>
                   <div className="flex border border-gray-300 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-gray-900 focus-within:border-transparent">
-                    <span className="px-3 py-3.5 bg-gray-50 text-gray-500 text-sm border-r border-gray-300 select-none">+234</span>
+                    <span className="px-3 py-3.5 bg-gray-50 text-gray-500 text-sm border-r border-gray-300 select-none">+{storeCallingCode(settings)}</span>
                     <input
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       className="flex-1 px-3 py-3.5 text-sm focus:outline-none"
-                      placeholder="080 0000 0000"
+                      placeholder="Local number"
                     />
                   </div>
+                  <p className="text-xs text-gray-400 mt-1.5">Outside this country? Type + and your country code first.</p>
                 </div>
                 <button
                   onClick={() => { void requestOtp(); }}
@@ -191,7 +189,7 @@ function CheckoutContent() {
               <div className="bg-white rounded-2xl p-5 shadow-sm space-y-5">
                 <div className="text-center">
                   <h2 className="font-bold text-gray-900 mb-1">Enter verification code</h2>
-                  <p className="text-sm text-gray-500">Sent to +234 {phone}</p>
+                  <p className="text-sm text-gray-500">Sent to {previewPhone(phone, settings)}</p>
                   {devOtp && (
                     <p className="text-xs text-amber-600 bg-amber-50 rounded-lg px-3 py-2 mt-2">
                       Dev mode — your code is <strong>{devOtp}</strong>

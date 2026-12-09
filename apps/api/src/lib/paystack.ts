@@ -7,6 +7,13 @@ function secretKey(): string {
   return key;
 }
 
+/** Currencies Paystack can charge in. Amounts are sent in the currency's minor unit (×100). */
+export const PAYSTACK_CURRENCIES = ['NGN', 'GHS', 'ZAR', 'KES', 'USD'] as const;
+
+export function paystackSupports(currency: string): boolean {
+  return (PAYSTACK_CURRENCIES as readonly string[]).includes(currency.toUpperCase());
+}
+
 export interface PaystackTransaction {
   authorizationUrl: string;
   reference: string;
@@ -14,7 +21,9 @@ export interface PaystackTransaction {
 
 export async function initializeTransaction(params: {
   email: string;
-  amountKobo: number;
+  /** Amount in the currency's minor unit (kobo, pesewas, cents…). */
+  amountMinor: number;
+  currency: string;
   reference: string;
   metadata?: Record<string, unknown>;
 }): Promise<PaystackTransaction> {
@@ -35,10 +44,10 @@ export async function initializeTransaction(params: {
     },
     body: JSON.stringify({
       email: params.email,
-      amount: params.amountKobo,
+      amount: params.amountMinor,
       reference: params.reference,
       metadata: params.metadata ?? {},
-      currency: 'NGN',
+      currency: params.currency.toUpperCase(),
     }),
   });
 

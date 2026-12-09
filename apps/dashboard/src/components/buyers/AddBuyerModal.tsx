@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { MdClose } from 'react-icons/md';
 import { api, ApiError } from '@/lib/api';
+import { getCountry } from '@tradestack/types';
+import { getBusinessSettings } from '@/lib/money';
 
 interface Props {
   onClose: () => void;
@@ -11,6 +13,7 @@ interface Props {
 
 export function AddBuyerModal({ onClose, onCreated }: Props) {
   const [form, setForm] = useState({ name: '', whatsappNumber: '', city: '', instagramHandle: '', notes: '' });
+  const callingCode = getCountry(getBusinessSettings().country)?.callingCode ?? '';
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -36,7 +39,7 @@ export function AddBuyerModal({ onClose, onCreated }: Props) {
       });
       onCreated();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to add buyer');
+      setError(err instanceof ApiError ? err.message : 'Failed to add customer');
     } finally {
       setLoading(false);
     }
@@ -46,7 +49,7 @@ export function AddBuyerModal({ onClose, onCreated }: Props) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <h2 className="text-base font-semibold text-gray-900">Add buyer</h2>
+          <h2 className="text-base font-semibold text-gray-900">Add customer</h2>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 transition-colors">
             <MdClose className="text-xl" />
           </button>
@@ -64,7 +67,7 @@ export function AddBuyerModal({ onClose, onCreated }: Props) {
                 value={form.name}
                 onChange={(e) => set('name', e.target.value)}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                placeholder="Tunde Bakare"
+                placeholder="Full name"
               />
             </div>
             <div className="col-span-2">
@@ -73,7 +76,7 @@ export function AddBuyerModal({ onClose, onCreated }: Props) {
                 value={form.whatsappNumber}
                 onChange={(e) => set('whatsappNumber', e.target.value)}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                placeholder="08012345678"
+                placeholder={`+${callingCode} or local number`}
               />
             </div>
             <div>
@@ -82,7 +85,7 @@ export function AddBuyerModal({ onClose, onCreated }: Props) {
                 value={form.city}
                 onChange={(e) => set('city', e.target.value)}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                placeholder="Lagos"
+                placeholder="City"
               />
             </div>
             <div>
@@ -101,7 +104,7 @@ export function AddBuyerModal({ onClose, onCreated }: Props) {
                 onChange={(e) => set('notes', e.target.value)}
                 rows={2}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"
-                placeholder="Prefers Jordan 1s, pays quickly…"
+                placeholder="Prefers bulk orders, pays quickly…"
               />
             </div>
           </div>
@@ -119,7 +122,7 @@ export function AddBuyerModal({ onClose, onCreated }: Props) {
               disabled={loading}
               className="flex-1 px-4 py-2.5 text-sm font-medium bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white rounded-lg transition-colors"
             >
-              {loading ? 'Adding…' : 'Add buyer'}
+              {loading ? 'Adding…' : 'Add customer'}
             </button>
           </div>
         </form>

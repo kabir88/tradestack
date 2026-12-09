@@ -7,3 +7,4 @@ export * from './order.types';
 export * from './permissions';
 export * from './product-schema';
 export * from './assistant.types';
+export * from './locale';

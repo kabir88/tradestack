@@ -5,6 +5,7 @@ import { authMiddleware } from '../middleware/auth';
 import { tenantMiddleware } from '../middleware/tenant';
 import { requirePermission } from '../middleware/rbac';
 import { PERM } from '../lib/permissions';
+import { normalisePhone } from '../lib/locale';
 
 const router: IRouter = Router();
 
@@ -62,7 +63,11 @@ router.post('/', requirePermission(PERM.BUYERS_WRITE), async (req: Request, res:
       return;
     }
 
-    const whatsappNumber = String(body['whatsappNumber']).replace(/\D/g, '').replace(/^0/, '234');
+    const whatsappNumber = normalisePhone(String(body['whatsappNumber']), req.tenant.settings.country);
+    if (whatsappNumber.length < 8) {
+      res.status(422).json({ success: false, error: 'Enter a valid WhatsApp number', code: 'VALIDATION_ERROR' });
+      return;
+    }
 
     const { data: existing } = await supabase
       .from('buyer')

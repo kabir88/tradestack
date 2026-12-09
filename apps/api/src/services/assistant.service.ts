@@ -66,13 +66,13 @@ async function dispatchIngestion(data: IngestionJobData, refresh = false): Promi
 }
 
 export const assistantService = {
-  async chat(tenant: { id: string; name: string }, history: ChatTurn[]): Promise<AssistantReply> {
+  async chat(tenant: { id: string; name: string; currency?: string }, history: ChatTurn[]): Promise<AssistantReply> {
     return runAssistant({
       client: getAnthropic(),
       model: MODEL,
       tenantName: tenant.name,
       history,
-      tools: { tenantId: tenant.id, db: getAssistantDb(), embeddings: getEmbeddingProvider() },
+      tools: { tenantId: tenant.id, db: getAssistantDb(), embeddings: getEmbeddingProvider(), currency: tenant.currency },
     });
   },
 
@@ -104,8 +104,8 @@ export const assistantService = {
     return result;
   },
 
-  async syncCatalogue(tenantId: string, userId: string): Promise<CatalogueDocumentRow> {
-    const document = await createCatalogueSyncDocument({ db: getAssistantDb() }, tenantId, userId);
+  async syncCatalogue(tenantId: string, userId: string, money?: { currency: string; locale: string }): Promise<CatalogueDocumentRow> {
+    const document = await createCatalogueSyncDocument({ db: getAssistantDb() }, tenantId, userId, money);
     await dispatchIngestion({ tenantId, documentId: document.id }, true);
     return document;
   },

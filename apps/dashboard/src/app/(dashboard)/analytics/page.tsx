@@ -6,15 +6,8 @@ import {
 } from 'recharts';
 import { Topbar } from '@/components/layout/Topbar';
 import { useAnalytics } from '@/hooks/useAnalytics';
-
-function formatNGN(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
-}
-function fmtShort(n: number) {
-  if (n >= 1_000_000) return `₦${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `₦${(n / 1_000).toFixed(0)}K`;
-  return `₦${n}`;
-}
+import { businessDate, money, moneyCompact } from '@/lib/money';
+import { useSchema } from '@/lib/schema';
 
 function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -34,6 +27,7 @@ const BUCKET_COLORS = [
 ];
 
 export default function AnalyticsPage() {
+  const schema = useSchema();
   const today = new Date().toISOString().split('T')[0]!;
   const thirtyDaysAgo = useMemo(() => {
     const d = new Date(); d.setDate(d.getDate() - 30);
@@ -50,7 +44,8 @@ export default function AnalyticsPage() {
       d.setDate(d.getDate() - i);
       const key = d.toISOString().split('T')[0]!;
       days.push({
-        label: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+        // Revenue is bucketed by UTC day, so label the same UTC day in the business's language.
+        label: businessDate(`${key}T00:00:00Z`, { day: 'numeric', month: 'short', timeZone: 'UTC' }),
         revenue: summary.dailyRevenue[key] ?? 0,
       });
     }
@@ -74,16 +69,16 @@ export default function AnalyticsPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           <StatCard
             label="Total revenue"
-            value={loading ? '—' : formatNGN(summary?.totalRevenue ?? 0)}
+            value={loading ? '—' : money(summary?.totalRevenue ?? 0)}
             sub="last 30 days"
           />
           <StatCard
             label="Gross profit"
-            value={loading ? '—' : formatNGN(summary?.grossProfit ?? 0)}
+            value={loading ? '—' : money(summary?.grossProfit ?? 0)}
             sub={loading ? undefined : `${(summary?.grossMarginPercent ?? 0).toFixed(1)}% margin`}
           />
           <StatCard
-            label="Pairs sold"
+            label={`${schema.item_name_plural} sold`}
             value={loading ? '—' : String(summary?.pairsSold ?? 0)}
           />
           <StatCard
@@ -109,14 +104,14 @@ export default function AnalyticsPage() {
                   interval={4}
                 />
                 <YAxis
-                  tickFormatter={fmtShort}
+                  tickFormatter={(v: number) => moneyCompact(v)}
                   tick={{ fontSize: 10, fill: '#9CA3AF' }}
                   tickLine={false}
                   axisLine={false}
                   width={56}
                 />
                 <Tooltip
-                  formatter={(v) => [formatNGN(Number(v)), 'Revenue']}
+                  formatter={(v) => [money(Number(v)), 'Revenue']}
                   contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #E5E7EB' }}
                 />
                 <Line
@@ -135,7 +130,7 @@ export default function AnalyticsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
           {/* Top colorways */}
           <div className="bg-white rounded-xl border border-gray-200 p-5" style={{ borderRadius: '12px' }}>
-            <h3 className="text-sm font-semibold text-[#111827] mb-4">Top colorways by profit</h3>
+            <h3 className="text-sm font-semibold text-[#111827] mb-4">Top {schema.variant_name_plural.toLowerCase()} by profit</h3>
             {loading ? (
               <div className="space-y-3">
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -143,14 +138,14 @@ export default function AnalyticsPage() {
                 ))}
               </div>
             ) : topColorways.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-6">No sold pairs yet</p>
+              <p className="text-sm text-gray-400 text-center py-6">No {schema.item_name_plural.toLowerCase()} sold yet</p>
             ) : (
               <div className="space-y-3">
                 {topColorways.map((c, i) => (
                   <div key={i}>
                     <div className="flex justify-between items-baseline mb-1">
                       <span className="text-sm text-gray-700 truncate pr-2">{c.name}</span>
-                      <span className="text-sm font-medium text-gray-900 shrink-0">{formatNGN(c.profit)}</span>
+                      <span className="text-sm font-medium text-gray-900 shrink-0">{money(c.profit)}</span>
                     </div>
                     <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                       <div
@@ -187,7 +182,7 @@ export default function AnalyticsPage() {
                         </div>
                       </div>
                       <span className="text-sm font-bold" style={{ color: colors.text }}>
-                        {formatNGN(bucket.capitalAtRisk)}
+                        {money(bucket.capitalAtRisk)}
                       </span>
                     </div>
                   );
@@ -202,9 +197,9 @@ export default function AnalyticsPage() {
           <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 flex items-center justify-between" style={{ borderRadius: '12px' }}>
             <div>
               <p className="text-xs text-gray-400 font-medium uppercase tracking-wide">Capital in inventory</p>
-              <p className="text-xl font-bold text-[#111827] mt-0.5">{formatNGN(summary.capitalInInventory)}</p>
+              <p className="text-xl font-bold text-[#111827] mt-0.5">{money(summary.capitalInInventory)}</p>
             </div>
-            <p className="text-xs text-gray-400">Total cost of unsold pairs</p>
+            <p className="text-xs text-gray-400">Total cost of unsold {schema.item_name_plural.toLowerCase()}</p>
           </div>
         )}
       </main>

@@ -14,6 +14,8 @@ export interface ToolContext {
   tenantId: string;
   db: SqlTransactor;
   embeddings: EmbeddingProvider;
+  /** ISO 4217 code prices are quoted in. Defaults to NGN for older callers. */
+  currency?: string;
 }
 
 export interface ToolOutcome {
@@ -85,7 +87,7 @@ export const TOOL_DEFINITIONS: Anthropic.Messages.Tool[] = [
   {
     name: 'get_price',
     description:
-      'Live asking-price range (NGN) for AVAILABLE pairs matching a product, optionally for one US size. ' +
+      'Live asking-price range, in the business currency, for AVAILABLE items matching a product, optionally for one US size. ' +
       'Returns asking prices only; cost prices are not available to the assistant.',
     input_schema: {
       type: 'object',
@@ -168,7 +170,7 @@ export async function executeTool(ctx: ToolContext, name: string, rawInput: unkn
         getPrices(c, ctx.tenantId, { product: input.product, sizeUs: input.size_us }),
       );
       return {
-        content: wrapToolData('price_data', { currency: 'NGN', rows }),
+        content: wrapToolData('price_data', { currency: ctx.currency ?? 'NGN', rows }),
         summary: `Checked asking prices for ${input.product}${input.size_us !== undefined ? ` US ${input.size_us}` : ''}`,
       };
     }

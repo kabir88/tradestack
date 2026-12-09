@@ -7,12 +7,14 @@ import { authService } from '../services/auth.service';
 import { buyerAuthService } from '../services/buyer-auth.service';
 import { supabase, createAnonClient, adminAuth } from '../lib/supabase';
 import type { ProductSchema } from '../types/tradestack.types';
+import { getCountry, isValidCurrency, isValidLocale, isValidTimeZone } from '../lib/locale';
+import { tenantSettings } from '../services/auth.service';
 
 const router: IRouter = Router();
 
 router.post('/register-tenant', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { businessName, slug, ownerName, email, password, productSchema } = req.body as Record<string, unknown>;
+    const { businessName, slug, ownerName, email, password, productSchema, country } = req.body as Record<string, unknown>;
 
     if (!businessName || !slug || !ownerName || !email || !password) {
       res.status(422).json({
@@ -30,6 +32,7 @@ router.post('/register-tenant', async (req: Request, res: Response, next: NextFu
       email: String(email),
       password: String(password),
       productSchema: typeof productSchema === 'object' && productSchema !== null ? productSchema as ProductSchema : undefined,
+      country: typeof country === 'string' && country ? country : undefined,
     });
 
     res.status(201).json({ success: true, data: result });
@@ -97,7 +100,7 @@ router.get(
     try {
       const { data: user } = await supabase
         .from('user')
-        .select('id, name, email, role, permissions, tenant(id, name, slug, plan, pairLimit)')
+        .select('id, name, email, role, permissions, tenant(id, name, slug, plan, productSchema, country, currency, timezone, locale, taxMode, defaultTaxRate)')
         .eq('id', req.user.id)
         .single();
 
@@ -106,7 +109,60 @@ router.get(
         return;
       }
 
-      res.json({ success: true, data: user });
+      const tenant = (user as unknown as { tenant?: unknown }).tenant ?? null;
+
+      // Items currently in stock (anything not sold), for the plan usage meter.
+      const { count: itemsInStock } = await supabase
+        .from('pair')
+        .select('id', { count: 'exact', head: true })
+        .eq('tenantId', req.tenant.id)
+        .neq('status', 'SOLD');
+
+      res.json({
+        success: true,
+        data: { ...user, settings: tenantSettings(tenant), usage: { itemsInStock: itemsInStock ?? 0 } },
+      });
+    } catch (err) { next(err); }
+  },
+);
+
+// PATCH /v1/auth/settings — business country, currency, timezone, locale and tax (WHOLESALER only)
+router.patch(
+  '/settings',
+  authMiddleware, tenantMiddleware, requireRole('WHOLESALER'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = req.body as Record<string, unknown>;
+      const current = req.tenant.settings;
+      const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+
+      const country = str(body['country'])?.toUpperCase() ?? current.country;
+      const currency = str(body['currency'])?.toUpperCase() ?? current.currency;
+      const timezone = str(body['timezone']) ?? current.timezone;
+      const locale = str(body['locale']) ?? current.locale;
+      const taxMode = body['taxMode'] === undefined ? current.taxMode : body['taxMode'];
+      const defaultTaxRate = body['defaultTaxRate'] === undefined ? current.defaultTaxRate : Number(body['defaultTaxRate']);
+
+      const problems: string[] = [];
+      if (!getCountry(country)) problems.push('country is not supported');
+      if (!isValidCurrency(currency)) problems.push('currency must be a valid ISO 4217 code');
+      if (!isValidTimeZone(timezone)) problems.push('timezone must be a valid IANA time zone');
+      if (!isValidLocale(locale)) problems.push('locale must be a valid language tag');
+      if (taxMode !== 'EXCLUSIVE' && taxMode !== 'INCLUSIVE') problems.push('taxMode must be EXCLUSIVE or INCLUSIVE');
+      if (!Number.isFinite(defaultTaxRate) || defaultTaxRate < 0 || defaultTaxRate > 100) problems.push('defaultTaxRate must be between 0 and 100');
+      if (problems.length) {
+        res.status(422).json({ success: false, error: problems.join('; '), code: 'VALIDATION_ERROR' });
+        return;
+      }
+
+      const settings = { country, currency, timezone, locale, taxMode: taxMode as 'EXCLUSIVE' | 'INCLUSIVE', defaultTaxRate };
+      const { error } = await supabase
+        .from('tenant')
+        .update({ ...settings, updatedAt: new Date().toISOString() })
+        .eq('id', req.tenant.id);
+      if (error) throw error;
+
+      res.json({ success: true, data: { settings } });
     } catch (err) { next(err); }
   },
 );
@@ -440,6 +496,7 @@ router.post('/set-password', async (req: Request, res: Response, next: NextFunct
           tenantSlug: tenant.slug,
           tenantName: tenant.name,
           productSchema: tenant.productSchema ?? null,
+          settings: tenantSettings(tenant),
         },
       },
     });
