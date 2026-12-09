@@ -116,12 +116,15 @@ export async function processDocument(deps: IngestionDeps, job: IngestionJobData
   }
 }
 
-function formatNgn(n: number): string {
-  return `NGN ${Math.round(n).toLocaleString('en-NG')}`;
+type MoneyFormat = { currency: string; locale: string };
+const DEFAULT_MONEY: MoneyFormat = { currency: 'NGN', locale: 'en-NG' };
+
+function formatPrice(n: number, money: MoneyFormat): string {
+  return `${money.currency} ${Math.round(n).toLocaleString(money.locale)}`;
 }
 
 /** Renders available stock as one paragraph per product, so each product becomes its own chunk. */
-export function renderCatalogue(rows: CatalogueSnapshotRow[]): string {
+export function renderCatalogue(rows: CatalogueSnapshotRow[], money: MoneyFormat = DEFAULT_MONEY): string {
   if (!rows.length) return 'No pairs are currently available in this catalogue.';
   return rows
     .map((r) =>
@@ -129,7 +132,7 @@ export function renderCatalogue(rows: CatalogueSnapshotRow[]): string {
         `Product: ${r.product}`,
         `SKU: ${r.sku}. Release year: ${r.releaseYear}. Category: ${r.category.replace(/_/g, ' ').toLowerCase()}.`,
         `Available pairs: ${r.availablePairs}. Sizes (US): ${r.sizes.join(', ')}. Conditions: ${r.conditions.join(', ')}.`,
-        `Asking price range at snapshot time: ${formatNgn(r.minAskingPrice)} to ${formatNgn(r.maxAskingPrice)}.`,
+        `Asking price range at snapshot time: ${formatPrice(r.minAskingPrice, money)} to ${formatPrice(r.maxAskingPrice, money)}.`,
       ].join('\n'),
     )
     .join('\n\n');
@@ -140,10 +143,11 @@ export async function createCatalogueSyncDocument(
   deps: Pick<IngestionDeps, 'db'>,
   tenantId: string,
   userId: string | null,
+  money: MoneyFormat = DEFAULT_MONEY,
 ): Promise<CatalogueDocumentRow> {
   return withTenant(deps.db, tenantId, async (client) => {
     const rows = await loadCatalogueSnapshot(client, tenantId);
-    const content = renderCatalogue(rows);
+    const content = renderCatalogue(rows, money);
     return upsertSyncDocument(client, tenantId, content, hashContent(content), userId);
   });
 }

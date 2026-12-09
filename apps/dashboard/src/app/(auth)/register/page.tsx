@@ -10,7 +10,7 @@ import { setToken, setUser, type StoredUser } from '@/lib/auth';
 import BeamsBackground from '@/components/ui/beams-background';
 import SchemaEditor from '@/components/ui/schema-editor';
 import type { ProductSchema } from '@tradestack/types';
-import { SCHEMA_PRESETS, SCHEMA_PRESET_META, DEFAULT_SCHEMA } from '@tradestack/types';
+import { SCHEMA_PRESETS, SCHEMA_PRESET_META, COUNTRIES, guessCountry } from '@tradestack/types';
 
 interface RegisterResponse {
   token: string;
@@ -45,12 +45,13 @@ export default function RegisterPage() {
   const [form, setForm] = useState({
     firstName: '', lastName: '', email: '', password: '', tenantName: '', tenantSlug: '',
   });
+  const [country, setCountry] = useState(() => guessCountry());
 
   // Step 2 — preset selection
-  const [selectedPreset, setSelectedPreset] = useState<PresetKey>('sneakers');
+  const [selectedPreset, setSelectedPreset] = useState<PresetKey>('general');
 
   // Step 3 — schema customisation
-  const [schema, setSchema] = useState<ProductSchema>(DEFAULT_SCHEMA);
+  const [schema, setSchema] = useState<ProductSchema>(SCHEMA_PRESETS.general);
 
   function set(field: keyof typeof form) {
     return (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -119,6 +120,7 @@ export default function RegisterPage() {
         email: form.email,
         password: form.password,
         productSchema: schema,
+        country,
       });
       setToken(data.token);
       setUser({ ...data.user, productSchema: schema });
@@ -192,7 +194,17 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="reg-slug" className={labelClass}>Vault URL slug</label>
+                  <label htmlFor="reg-country" className={labelClass}>Country</label>
+                  <select id="reg-country" value={country} onChange={(e) => setCountry(e.target.value)} className={inputClass}>
+                    {COUNTRIES.slice().sort((a, b) => a.name.localeCompare(b.name)).map((c) => (
+                      <option key={c.code} value={c.code} className="text-gray-900">{c.name}</option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-white/30 mt-1.5">Sets your currency, time zone and phone format. You can change these later.</p>
+                </div>
+
+                <div>
+                  <label htmlFor="reg-slug" className={labelClass}>Store URL</label>
                   <div
                     className="flex items-center rounded-[10px] overflow-hidden transition-all border border-white/[0.12] focus-within:border-[#D97706] focus-within:ring-2 focus-within:ring-[#D97706]/20"
                     style={{ background: 'rgba(255,255,255,0.06)' }}

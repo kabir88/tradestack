@@ -9,10 +9,7 @@ import { api } from '@/lib/api';
 import type { OrderRow } from '@/lib/types';
 import { usePermission } from '@/lib/permissions';
 import { PERM } from '@tradestack/types';
-
-function formatNGN(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
-}
+import { money } from '@/lib/money';
 
 function StatCard({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: string }) {
   return (
@@ -57,7 +54,7 @@ export default function OrdersPage() {
           <StatCard label="Pending" value={loading ? '—' : String(pendingCount)} color="text-[#D97706]" />
           <StatCard label="Paid" value={loading ? '—' : String(paidCount)} color="text-emerald-600" />
           {canViewFinancials && (
-            <StatCard label="Revenue" value={loading ? '—' : formatNGN(totalRevenue)} sub="from paid orders" />
+            <StatCard label="Revenue" value={loading ? '—' : money(totalRevenue)} sub="from paid orders" />
           )}
         </div>
 

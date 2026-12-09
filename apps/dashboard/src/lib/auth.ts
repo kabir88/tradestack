@@ -1,4 +1,4 @@
-import type { ProductSchema } from '@tradestack/types';
+import type { BusinessSettings, ProductSchema } from '@tradestack/types';
 
 const TOKEN_KEY = 'kv_token';
 const USER_KEY = 'kv_user';
@@ -13,6 +13,8 @@ export interface StoredUser {
   tenantSlug: string;
   tenantName: string;
   productSchema?: ProductSchema | null;
+  /** Country, currency, timezone, locale and tax. Older sessions may not have it. */
+  settings?: Partial<BusinessSettings> | null;
 }
 
 export function getToken(): string | null {

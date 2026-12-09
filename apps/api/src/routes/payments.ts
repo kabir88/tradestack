@@ -63,10 +63,18 @@ router.post(
 
           if (buyer) {
             const b = buyer as { name: string; whatsappNumber: string };
+            const { data: tenantRow } = await supabase
+              .from('tenant')
+              .select('name, currency, locale')
+              .eq('id', o.tenantId)
+              .maybeSingle();
+            const store = (tenantRow ?? {}) as { name?: string; currency?: string; locale?: string };
             void whatsappService.paymentConfirmation(b.whatsappNumber, {
               buyerName: b.name,
               orderId: o.id,
               totalAmount: o.totalAmount,
+              storeName: store.name,
+              money: { currency: store.currency ?? 'NGN', locale: store.locale ?? 'en-NG' },
             });
           }
         }

@@ -3,18 +3,16 @@ import Image from 'next/image';
 import { MdVerified } from 'react-icons/md';
 import { ConditionBadge } from './ConditionBadge';
 import type { CataloguePair } from '@/lib/types';
-
-function formatNGN(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
-}
+import { formatPrice, type StoreSettings } from '@/lib/money';
 
 interface Props {
   pair: CataloguePair;
   tenantSlug: string;
   isSneakerMode?: boolean;
+  settings?: Partial<StoreSettings> | null;
 }
 
-export function PairCard({ pair, tenantSlug, isSneakerMode = true }: Props) {
+export function PairCard({ pair, tenantSlug, isSneakerMode = true, settings }: Props) {
   const cover = pair.photos.find((p) => p.isAuthPhoto) ?? pair.photos[0];
   const brand = pair.colorway.model.brand.name;
   const model = pair.colorway.model.name;
@@ -56,7 +54,7 @@ export function PairCard({ pair, tenantSlug, isSneakerMode = true }: Props) {
         <p className="text-xs text-gray-500 line-clamp-1">{pair.colorway.name}</p>
         <div className="flex items-center justify-between mt-1">
           {isSneakerMode && <span className="text-xs text-gray-500">US {pair.sizeUs}</span>}
-          <span className="text-sm font-bold text-gray-900">{formatNGN(pair.askingPrice)}</span>
+          <span className="text-sm font-bold text-gray-900">{formatPrice(pair.askingPrice, settings)}</span>
         </div>
       </div>
     </Link>

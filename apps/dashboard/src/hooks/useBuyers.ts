@@ -16,7 +16,7 @@ export function useBuyers() {
       const result = await api.get<BuyerRow[]>('/buyers');
       setBuyers(result);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to load buyers');
+      setError(err instanceof ApiError ? err.message : 'Failed to load customers');
     } finally {
       setLoading(false);
     }

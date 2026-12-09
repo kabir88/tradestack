@@ -18,6 +18,7 @@ import { PairStatusBadge } from './PairStatusBadge';
 import { useToast } from '@/components/Toast';
 import { api, ApiError } from '@/lib/api';
 import type { PairRow, PairStatus, PairPhoto } from '@/lib/types';
+import { currencySymbol, money } from '@/lib/money';
 
 const STATUSES: PairStatus[] = ['AVAILABLE', 'RESERVED', 'CONSIGNED', 'SOLD', 'RETURNED'];
 
@@ -28,14 +29,6 @@ function scoreColor(score: number): string {
   if (score >= 65) return 'bg-[#FEF3C7] text-[#92400E]';
   if (score >= 50) return 'bg-[#FFEDD5] text-[#9A3412]';
   return 'bg-gray-100 text-gray-700';
-}
-
-function formatNGN(amount: number) {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    maximumFractionDigits: 0,
-  }).format(amount);
 }
 
 function StatRow({ label, value, highlight }: { label: string; value: React.ReactNode; highlight?: boolean }) {
@@ -191,14 +184,14 @@ export function PairDetail({ pair: initial }: { pair: PairRow }) {
           {/* Financial card */}
           <div className="bg-white border border-gray-200 rounded-xl px-4 py-1" style={{ borderRadius: '12px' }}>
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide pt-3 pb-1">Financials</p>
-            <StatRow label="Cost price" value={<span className="text-gray-700">{formatNGN(pair.costPrice)}</span>} />
+            <StatRow label="Cost price" value={<span className="text-gray-700">{money(pair.costPrice)}</span>} />
 
             {/* Inline asking price edit */}
             <div className="flex justify-between items-center py-2.5 border-b border-gray-100">
               <span className="text-sm text-gray-500">Asking price</span>
               {editingPrice ? (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-sm text-gray-400">₦</span>
+                  <span className="text-sm text-gray-400">{currencySymbol()}</span>
                   <input
                     type="number"
                     value={priceInput}
@@ -215,7 +208,7 @@ export function PairDetail({ pair: initial }: { pair: PairRow }) {
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5 group/price">
-                  <span className="text-sm font-medium text-gray-900">{formatNGN(pair.askingPrice)}</span>
+                  <span className="text-sm font-medium text-gray-900">{money(pair.askingPrice)}</span>
                   <button
                     onClick={() => { setEditingPrice(true); setPriceInput(String(pair.askingPrice)); }}
                     className="text-gray-300 hover:text-[#D97706] opacity-0 group-hover/price:opacity-100 transition-opacity"
@@ -228,14 +221,14 @@ export function PairDetail({ pair: initial }: { pair: PairRow }) {
 
             <StatRow
               label="Market price"
-              value={<span className="text-gray-700">{marketPrice != null ? formatNGN(marketPrice) : '—'}</span>}
+              value={<span className="text-gray-700">{marketPrice != null ? money(marketPrice) : '—'}</span>}
             />
             <StatRow
               label="Unrealised profit"
               value={
                 unrealisedProfit != null ? (
                   <span className={unrealisedProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}>
-                    {unrealisedProfit >= 0 ? '+' : ''}{formatNGN(unrealisedProfit)}
+                    {unrealisedProfit >= 0 ? '+' : ''}{money(unrealisedProfit)}
                   </span>
                 ) : '—'
               }

@@ -3,12 +3,10 @@
 import { IconChevronRight } from '@tabler/icons-react';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import type { OrderRow, Pagination, OrderStatus } from '@/lib/types';
+import { businessDate, money, phone } from '@/lib/money';
 
-function formatNGN(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
-}
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return businessDate(iso, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 interface Props {
@@ -52,7 +50,7 @@ export function OrderTable({ orders, pagination, loading, error, onPageChange, o
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 text-gray-400"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
         </div>
         <h3 className="text-gray-900 font-medium mb-1">No orders yet</h3>
-        <p className="text-gray-500 text-sm">Orders from your buyer portal will appear here</p>
+        <p className="text-gray-500 text-sm">Orders from your online store will appear here</p>
       </div>
     );
   }
@@ -62,7 +60,7 @@ export function OrderTable({ orders, pagination, loading, error, onPageChange, o
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="hidden md:grid grid-cols-[80px_2fr_100px_130px_110px_100px_32px] gap-4 px-5 py-3 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wide">
           <span>Order ID</span>
-          <span>Buyer</span>
+          <span>Customer</span>
           <span>Items</span>
           <span>Total</span>
           <span>Status</span>
@@ -79,13 +77,13 @@ export function OrderTable({ orders, pagination, loading, error, onPageChange, o
             <span className="text-xs font-mono text-gray-500 hidden md:block">{order.id.slice(0, 8).toUpperCase()}</span>
             <div className="flex-1 md:flex-none min-w-0">
               <p className="text-sm font-medium text-gray-900 truncate">{order.buyer.name}</p>
-              <p className="text-xs text-gray-400 font-mono truncate">{order.buyer.whatsappNumber}</p>
+              <p className="text-xs text-gray-400 font-mono truncate">{phone(order.buyer.whatsappNumber)}</p>
             </div>
             <span className="hidden md:block text-sm text-gray-600">
               {order.itemCount} pair{order.itemCount !== 1 ? 's' : ''}
             </span>
             <span className="hidden md:block text-sm font-medium text-gray-900">
-              {formatNGN(order.totalAmount)}
+              {money(order.totalAmount)}
             </span>
             <span className="hidden md:block">
               <OrderStatusBadge status={order.status as OrderStatus} />

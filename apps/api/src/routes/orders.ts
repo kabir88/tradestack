@@ -7,7 +7,7 @@ import { tenantMiddleware } from '../middleware/tenant';
 import { requirePermission } from '../middleware/rbac';
 import { PERM } from '../lib/permissions';
 import type { AppError } from '../middleware/error';
-import { initializeTransaction } from '../lib/paystack';
+import { initializeTransaction, paystackSupports } from '../lib/paystack';
 import { whatsappService } from '../services/whatsapp.service';
 
 const router: IRouter = Router();
@@ -114,19 +114,31 @@ router.post('/', buyerAuthMiddleware, async (req: Request, res: Response, next: 
     const buyerEmail = b?.email ?? `${req.buyer.whatsappNumber}@buyer.tradestack.co`;
     const buyerName = b?.name ?? 'there';
 
-    // Initialize Paystack payment link
-    const payment = await initializeTransaction({
-      email: buyerEmail,
-      amountKobo: Math.round(totalAmount * 100),
-      reference: orderId,
-      metadata: { orderId, tenantId, buyerId },
-    });
+    const { data: tenantRow } = await supabase
+      .from('tenant')
+      .select('name, currency, locale, productSchema')
+      .eq('id', tenantId)
+      .maybeSingle();
+    const store = (tenantRow ?? {}) as { name?: string; currency?: string; locale?: string; productSchema?: { item_name?: string; item_name_plural?: string } | null };
+    const money = { currency: store.currency ?? 'NGN', locale: store.locale ?? 'en-NG' };
 
-    // Store payment ref and URL on the order
-    await supabase
-      .from('order')
-      .update({ paymentRef: payment.reference, paymentUrl: payment.authorizationUrl, updatedAt: new Date().toISOString() })
-      .eq('id', orderId);
+    // Online payment link, when Paystack can charge in the store's currency
+    const payment = paystackSupports(money.currency)
+      ? await initializeTransaction({
+          email: buyerEmail,
+          amountMinor: Math.round(totalAmount * 100),
+          currency: money.currency,
+          reference: orderId,
+          metadata: { orderId, tenantId, buyerId },
+        })
+      : null;
+
+    if (payment) {
+      await supabase
+        .from('order')
+        .update({ paymentRef: payment.reference, paymentUrl: payment.authorizationUrl, updatedAt: new Date().toISOString() })
+        .eq('id', orderId);
+    }
 
     // Fire-and-forget WhatsApp confirmation
     if (b?.whatsappNumber) {
@@ -135,7 +147,12 @@ router.post('/', buyerAuthMiddleware, async (req: Request, res: Response, next: 
         orderId,
         totalAmount,
         itemCount: result.itemCount,
-        paymentUrl: payment.authorizationUrl,
+        paymentUrl: payment?.authorizationUrl ?? null,
+        storeName: store.name,
+        money,
+        itemName: store.productSchema?.item_name
+          ? { singular: store.productSchema.item_name, plural: store.productSchema.item_name_plural ?? store.productSchema.item_name }
+          : undefined,
       });
     }
 
@@ -146,7 +163,8 @@ router.post('/', buyerAuthMiddleware, async (req: Request, res: Response, next: 
         status: 'PENDING',
         totalAmount,
         itemCount: result.itemCount,
-        paymentUrl: payment.authorizationUrl,
+        paymentUrl: payment?.authorizationUrl ?? null,
+        currency: money.currency,
         placedAt: new Date().toISOString(),
       },
     });
@@ -265,10 +283,21 @@ router.post(
         return;
       }
 
+      const currency = req.tenant.settings.currency;
+      if (!paystackSupports(currency)) {
+        res.status(422).json({
+          success: false,
+          error: `Online payment links aren't available for ${currency} yet`,
+          code: 'CURRENCY_NOT_SUPPORTED',
+        });
+        return;
+      }
+
       const buyerEmail = o.buyer.email ?? `${o.buyer.whatsappNumber}@buyer.tradestack.co`;
       const payment = await initializeTransaction({
         email: buyerEmail,
-        amountKobo: Math.round(parseFloat(String(o['totalAmount'])) * 100),
+        amountMinor: Math.round(parseFloat(String(o['totalAmount'])) * 100),
+        currency,
         reference: id,
         metadata: { orderId: id, tenantId: req.tenant.id },
       });

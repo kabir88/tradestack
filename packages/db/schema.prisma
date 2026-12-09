@@ -19,6 +19,13 @@ model Tenant {
   plan          Plan     @default(FREE)
   isActive      Boolean  @default(true)
   productSchema Json?
+  // Locale and tax settings (migrations/007_business_settings.sql)
+  country        String  @default("NG")
+  currency       String  @default("NGN")
+  timezone       String  @default("Africa/Lagos")
+  locale         String  @default("en-NG")
+  taxMode        String  @default("EXCLUSIVE")
+  defaultTaxRate Decimal @default(0) @db.Decimal(5, 2)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

@@ -10,10 +10,7 @@ import { useCart } from '@/lib/cart';
 import { ConditionBadge } from '@/components/ConditionBadge';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
 import type { CataloguePairDetail, TenantPublic } from '@/lib/types';
-
-function formatNGN(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
-}
+import { formatPrice } from '@/lib/money';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -192,7 +189,7 @@ function PairDetailContent({ params }: PageProps) {
 
           {/* Price */}
           <div className="bg-gray-50 rounded-2xl p-4 mb-4">
-            <p className="text-3xl font-bold text-gray-900">{formatNGN(pair.askingPrice)}</p>
+            <p className="text-3xl font-bold text-gray-900">{formatPrice(pair.askingPrice, tenant.settings)}</p>
             <p className="text-xs text-gray-400 mt-1">{isSneakerMode ? `US ${pair.sizeUs} · ` : ''}{pair.conditionScore}/100 condition score</p>
           </div>
 

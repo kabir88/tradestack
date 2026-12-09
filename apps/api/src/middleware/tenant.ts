@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { supabase } from '../lib/supabase';
 import type { UserRole, TenantContext } from '../types/tradestack.types';
+import { resolveSettings, type TaxMode } from '../lib/locale';
 
 export async function tenantMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -15,7 +16,11 @@ export async function tenantMiddleware(req: Request, res: Response, next: NextFu
       return;
     }
 
-    const tenant = user.tenant as { id: string; slug: string; name: string; plan: string; isActive: boolean };
+    const tenant = user.tenant as {
+      id: string; slug: string; name: string; plan: string; isActive: boolean;
+      country?: string; currency?: string; timezone?: string; locale?: string;
+      taxMode?: string; defaultTaxRate?: number | string;
+    };
 
     if (!tenant.isActive) {
       res.status(403).json({ success: false, error: 'Account is inactive', code: 'TENANT_INACTIVE' });
@@ -40,6 +45,14 @@ export async function tenantMiddleware(req: Request, res: Response, next: NextFu
       slug: tenant.slug,
       name: tenant.name,
       plan: tenant.plan as TenantContext['plan'],
+      settings: resolveSettings({
+        country: tenant.country,
+        currency: tenant.currency,
+        timezone: tenant.timezone,
+        locale: tenant.locale,
+        taxMode: tenant.taxMode as TaxMode | undefined,
+        defaultTaxRate: Number(tenant.defaultTaxRate ?? 0),
+      }),
     };
 
     next();

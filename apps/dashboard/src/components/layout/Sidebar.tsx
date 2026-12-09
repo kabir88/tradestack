@@ -18,7 +18,7 @@ const NAV: Array<{ href: string; label: string; icon: React.ElementType; perm: P
   { href: '/inventory', label: 'Inventory', icon: IconBox,      perm: PERM.INVENTORY_READ },
   { href: '/assistant', label: 'Assistant', icon: IconSparkles, perm: PERM.INVENTORY_READ },
   { href: '/orders',    label: 'Orders',    icon: IconReceipt,  perm: PERM.ORDERS_READ },
-  { href: '/buyers',    label: 'Buyers',    icon: IconUsers,    perm: PERM.BUYERS_READ },
+  { href: '/buyers',    label: 'Customers', icon: IconUsers,    perm: PERM.BUYERS_READ },
   { href: '/analytics', label: 'Analytics', icon: IconChartBar, perm: PERM.ANALYTICS_READ },
   { href: '/settings',  label: 'Settings',  icon: IconSettings, perm: PERM.SETTINGS_READ },
 ];

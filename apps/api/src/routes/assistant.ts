@@ -85,7 +85,7 @@ router.post(
       const parsed = chatSchema.safeParse(req.body);
       if (!parsed.success) { validationError(res, parsed.error); return; }
 
-      const reply = await assistantService.chat({ id: req.tenant.id, name: req.tenant.name }, parsed.data.messages);
+      const reply = await assistantService.chat({ id: req.tenant.id, name: req.tenant.name, currency: req.tenant.settings.currency }, parsed.data.messages);
       res.json({ success: true, data: reply });
     } catch (err) {
       next(err);
@@ -170,7 +170,7 @@ router.post(
   requirePermission(PERM.INVENTORY_WRITE),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const document = await assistantService.syncCatalogue(req.tenant.id, req.user.id);
+      const document = await assistantService.syncCatalogue(req.tenant.id, req.user.id, req.tenant.settings);
       res.status(202).json({ success: true, data: document });
     } catch (err) {
       next(err);

@@ -10,10 +10,7 @@ import { useBuyers } from '@/hooks/useBuyers';
 import type { BuyerRow } from '@/lib/types';
 import { usePermission } from '@/lib/permissions';
 import { PERM } from '@tradestack/types';
-
-function formatNGN(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
-}
+import { money } from '@/lib/money';
 
 function StatCard({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
@@ -50,32 +47,32 @@ export default function BuyersPage() {
 
   return (
     <>
-      <Topbar title="Buyers" />
+      <Topbar title="Customers" />
       <main className="flex-1 p-4 md:p-6">
         {/* Stat cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
-          <StatCard label="Total buyers" value={loading ? '—' : String(buyers.length)} />
+          <StatCard label="Total customers" value={loading ? '—' : String(buyers.length)} />
           <StatCard label="VIP" value={loading ? '—' : String(vipCount)} color="text-[#D97706]" />
           {canViewFinancials && (
             <StatCard
               label="Receivables"
-              value={loading ? '—' : formatNGN(totalReceivables)}
+              value={loading ? '—' : money(totalReceivables)}
               color={totalReceivables > 0 ? 'text-red-600' : 'text-[#111827]'}
             />
           )}
-          <StatCard label="Avg order value" value={loading ? '—' : formatNGN(avgOrderValue)} />
+          <StatCard label="Avg order value" value={loading ? '—' : money(avgOrderValue)} />
         </div>
 
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-base font-medium text-[#111827]">
-            {loading ? 'Loading…' : `${buyers.length} buyer${buyers.length !== 1 ? 's' : ''}`}
+            {loading ? 'Loading…' : `${buyers.length} customer${buyers.length !== 1 ? 's' : ''}`}
           </h2>
           {canWrite && (
             <button
               onClick={() => setShowAdd(true)}
               className="inline-flex items-center gap-2 bg-[#D97706] hover:bg-[#B45309] text-white text-sm font-medium px-4 py-2 rounded-md transition-colors"
             >
-              + Add buyer
+              + Add customer
             </button>
           )}
         </div>

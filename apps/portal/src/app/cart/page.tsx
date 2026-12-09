@@ -8,16 +8,13 @@ import { MdDelete, MdArrowBack } from 'react-icons/md';
 import { useCart } from '@/lib/cart';
 import { useTenantPublic } from '@/lib/tenant';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
-
-function formatNGN(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
-}
+import { formatPrice } from '@/lib/money';
 
 function CartContent() {
   const searchParams = useSearchParams();
   const tenantSlug = searchParams.get('tenant') ?? '';
   const { items, total, remove, count } = useCart();
-  const { schema, isSneakerMode } = useTenantPublic(tenantSlug);
+  const { schema, isSneakerMode, settings } = useTenantPublic(tenantSlug);
   const itemLabel = count !== 1
     ? (schema?.item_name_plural ?? 'Pairs').toLowerCase()
     : (schema?.item_name ?? 'Pair').toLowerCase();
@@ -60,7 +57,7 @@ function CartContent() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-gray-900 leading-tight line-clamp-2">{item.name}</p>
                   {isSneakerMode && <p className="text-xs text-gray-400 mt-0.5">US {item.sizeUs}</p>}
-                  <p className="text-sm font-bold text-gray-900 mt-1">{formatNGN(item.askingPrice)}</p>
+                  <p className="text-sm font-bold text-gray-900 mt-1">{formatPrice(item.askingPrice, settings)}</p>
                 </div>
                 <button onClick={() => remove(item.pairId)} className="p-2 text-gray-300 hover:text-red-500 transition-colors">
                   <MdDelete className="text-xl" />
@@ -76,7 +73,7 @@ function CartContent() {
           <div className="max-w-screen-sm mx-auto px-4 py-3">
             <div className="flex justify-between text-sm mb-3">
               <span className="text-gray-500">{count} {itemLabel}</span>
-              <span className="font-bold text-gray-900 text-base">{formatNGN(total)}</span>
+              <span className="font-bold text-gray-900 text-base">{formatPrice(total, settings)}</span>
             </div>
             <Link
               href={`/checkout?tenant=${tenantSlug}`}

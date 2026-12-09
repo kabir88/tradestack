@@ -1,6 +1,20 @@
 import { supabase, createAnonClient, adminAuth } from '../lib/supabase';
 import type { AppError } from '../middleware/error';
 import type { ProductSchema } from '../types/tradestack.types';
+import { getCountry, resolveSettings, settingsForCountry, type BusinessSettings } from '../lib/locale';
+
+/** Pick the locale and tax settings out of a tenant row. */
+export function tenantSettings(t: unknown): BusinessSettings {
+  const r = (t ?? {}) as Record<string, unknown>;
+  return resolveSettings({
+    country: r['country'] as string | undefined,
+    currency: r['currency'] as string | undefined,
+    timezone: r['timezone'] as string | undefined,
+    locale: r['locale'] as string | undefined,
+    taxMode: r['taxMode'] as BusinessSettings['taxMode'] | undefined,
+    defaultTaxRate: Number(r['defaultTaxRate'] ?? 0),
+  });
+}
 
 function appError(message: string, statusCode: number, code: string): AppError {
   const err = new Error(message) as AppError;
@@ -19,7 +33,13 @@ export const authService = {
     email: string;
     password: string;
     productSchema?: ProductSchema;
+    country?: string;
   }) {
+    if (data.country && !getCountry(data.country)) {
+      throw appError('Unsupported country', 422, 'VALIDATION_ERROR');
+    }
+    const settings = settingsForCountry(data.country ?? 'NG');
+
     if (!/^[a-z0-9-]+$/.test(data.slug)) {
       throw appError('Slug must be lowercase letters, numbers, and hyphens only', 422, 'VALIDATION_ERROR');
     }
@@ -53,9 +73,10 @@ export const authService = {
 
     const tenant = tenantData as { id: string; slug: string; name: string };
 
-    if (data.productSchema) {
-      await supabase.from('tenant').update({ productSchema: data.productSchema }).eq('id', tenant.id);
-    }
+    await supabase
+      .from('tenant')
+      .update({ ...settings, ...(data.productSchema ? { productSchema: data.productSchema } : {}) })
+      .eq('id', tenant.id);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: session, error: sessionError } = await (createAnonClient().auth as any).signInWithPassword({
@@ -79,6 +100,7 @@ export const authService = {
         tenantSlug: tenant.slug,
         tenantName: tenant.name,
         productSchema: data.productSchema ?? null,
+        settings,
       },
     };
   },
@@ -118,6 +140,7 @@ export const authService = {
         tenantSlug: tenant.slug,
         tenantName: tenant.name,
         productSchema: tenant.productSchema ?? null,
+        settings: tenantSettings(tenant),
       },
     };
   },

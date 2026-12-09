@@ -6,10 +6,8 @@ import Link from 'next/link';
 import { MdClose, MdDelete } from 'react-icons/md';
 import { useCart } from '@/lib/cart';
 import type { TenantSchema } from '@/lib/types';
-
-function formatNGN(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
-}
+import { formatPrice } from '@/lib/money';
+import { useTenantPublic } from '@/lib/tenant';
 
 interface Props {
   open: boolean;
@@ -20,6 +18,7 @@ interface Props {
 
 export function CartDrawer({ open, onClose, tenantSlug, productSchema }: Props) {
   const { items, total, remove, count } = useCart();
+  const { settings } = useTenantPublic(tenantSlug);
   const isSneakerMode = !productSchema || productSchema.variant_name === 'Colorway';
   const itemLabel = count !== 1
     ? (productSchema?.item_name_plural ?? 'Pairs').toLowerCase()
@@ -75,7 +74,7 @@ export function CartDrawer({ open, onClose, tenantSlug, productSchema }: Props) 
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-gray-900 leading-tight line-clamp-1">{item.name}</p>
                   {isSneakerMode && <p className="text-xs text-gray-500 mt-0.5">US {item.sizeUs}</p>}
-                  <p className="text-sm font-bold text-gray-900 mt-1">{formatNGN(item.askingPrice)}</p>
+                  <p className="text-sm font-bold text-gray-900 mt-1">{formatPrice(item.askingPrice, settings)}</p>
                 </div>
                 <button
                   onClick={() => remove(item.pairId)}
@@ -93,7 +92,7 @@ export function CartDrawer({ open, onClose, tenantSlug, productSchema }: Props) 
           <div className="px-5 py-5 border-t border-gray-100 space-y-3">
             <div className="flex justify-between text-sm">
               <span className="text-gray-500">{count} {itemLabel}</span>
-              <span className="font-bold text-gray-900 text-base">{formatNGN(total)}</span>
+              <span className="font-bold text-gray-900 text-base">{formatPrice(total, settings)}</span>
             </div>
             <Link
               href={`/checkout?tenant=${tenantSlug}`}

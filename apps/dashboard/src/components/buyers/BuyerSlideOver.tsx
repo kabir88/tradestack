@@ -5,12 +5,10 @@ import { IconX, IconBrandWhatsapp, IconAdjustments, IconCheck } from '@tabler/ic
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import type { BuyerRow } from '@/lib/types';
+import { businessDate, currencySymbol, money, phone } from '@/lib/money';
 
-function formatNGN(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
-}
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return businessDate(iso, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 const TIER_CONFIG: Record<string, { label: string; cls: string }> = {
@@ -121,7 +119,7 @@ export function BuyerSlideOver({ buyer, onClose, onUpdated }: Props) {
               className="flex items-center gap-2 text-emerald-600 hover:text-emerald-700"
             >
               <IconBrandWhatsapp size={16} />
-              <span className="font-mono text-xs">{current.whatsappNumber}</span>
+              <span className="font-mono text-xs">{phone(current.whatsappNumber)}</span>
             </a>
             {current.email && <p className="text-sm text-gray-600 mt-1">{current.email}</p>}
             {current.businessName && <p className="text-sm text-gray-600 mt-0.5">{current.businessName}</p>}
@@ -135,7 +133,7 @@ export function BuyerSlideOver({ buyer, onClose, onUpdated }: Props) {
                 <span className="text-gray-500">Credit limit</span>
                 {editingCredit ? (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-gray-400">₦</span>
+                    <span className="text-xs text-gray-400">{currencySymbol()}</span>
                     <input
                       type="number"
                       value={creditInput}
@@ -159,7 +157,7 @@ export function BuyerSlideOver({ buyer, onClose, onUpdated }: Props) {
                   </div>
                 ) : (
                   <div className="flex items-center gap-1.5 group/credit">
-                    <span className="font-medium text-gray-900">{formatNGN(current.creditLimit)}</span>
+                    <span className="font-medium text-gray-900">{money(current.creditLimit)}</span>
                     <button
                       onClick={() => { setCreditInput(String(current.creditLimit)); setEditingCredit(true); }}
                       className="text-gray-300 hover:text-[#D97706] opacity-0 group-hover/credit:opacity-100 transition-opacity"
@@ -172,12 +170,12 @@ export function BuyerSlideOver({ buyer, onClose, onUpdated }: Props) {
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Balance owed</span>
                 <span className={`font-medium ${balance > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-                  {balance > 0 ? formatNGN(balance) : '₦0'}
+                  {balance > 0 ? money(balance) : money(0)}
                 </span>
               </div>
               <div className="flex justify-between text-sm pt-1 border-t border-gray-200">
                 <span className="text-gray-500">Total purchases</span>
-                <span className="font-medium text-gray-900">{formatNGN(current.totalPurchases)}</span>
+                <span className="font-medium text-gray-900">{money(current.totalPurchases)}</span>
               </div>
             </div>
           </section>
@@ -200,7 +198,7 @@ export function BuyerSlideOver({ buyer, onClose, onUpdated }: Props) {
                       <p className="text-xs text-gray-400">{formatDate(o.placedAt)}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900">{formatNGN(o.totalAmount)}</p>
+                      <p className="text-sm font-medium text-gray-900">{money(o.totalAmount)}</p>
                       <span className={`text-xs font-medium ${
                         o.status === 'PAID' ? 'text-emerald-600' :
                         o.status === 'PENDING' ? 'text-[#D97706]' :

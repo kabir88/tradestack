@@ -19,5 +19,6 @@ export function useTenantPublic(slug: string) {
   const schema = tenant?.productSchema ?? null;
   const isSneakerMode = !schema || schema.variant_name === 'Colorway';
   const isAuthEnabled = schema?.has_authentication ?? true;
-  return { tenant, isSneakerMode, isAuthEnabled, schema };
+  const settings = tenant?.settings ?? null;
+  return { tenant, isSneakerMode, isAuthEnabled, schema, settings };
 }

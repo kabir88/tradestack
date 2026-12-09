@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useSources } from '@/hooks/useSources';
 import { useSchema } from '@/lib/schema';
+import { currencySymbol, money } from '@/lib/money';
 
 const SOURCE_TYPES = ['IMPORTER', 'OVERSEAS_CONTACT', 'LOCAL_RESELLER', 'AUCTION_LOT', 'DIRECT_BRAND', 'OTHER'];
 
@@ -148,7 +149,7 @@ export function Step2Condition({ data, onChange }: Props) {
       {/* Source */}
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <label className="text-sm font-medium text-gray-700">Source / Supplier</label>
+          <label className="text-sm font-medium text-gray-700">Supplier</label>
           {!showNewSource && (
             <button type="button" onClick={() => setShowNewSource(true)} className="text-xs text-[#D97706] hover:underline">
               + New source
@@ -172,7 +173,7 @@ export function Step2Condition({ data, onChange }: Props) {
           </div>
         ) : (
           <select className={fieldCls} value={data.sourceId} onChange={(e) => set('sourceId', e.target.value)}>
-            <option value="">Select source…</option>
+            <option value="">Select supplier…</option>
             {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         )}
@@ -190,21 +191,21 @@ export function Step2Condition({ data, onChange }: Props) {
           <div>
             <label className="block text-xs text-gray-500 mb-1">Cost price</label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">₦</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">{currencySymbol()}</span>
               <input type="number" min="0" step="500" value={data.costPrice} onChange={(e) => set('costPrice', e.target.value)} className={`${fieldCls} pl-7`} placeholder="0" />
             </div>
           </div>
           <div>
             <label className="block text-xs text-gray-500 mb-1">Asking price <span className="text-gray-300">(suggested)</span></label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">₦</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">{currencySymbol()}</span>
               <input type="number" min="0" step="500" value={data.askingPrice} onChange={(e) => set('askingPrice', e.target.value)} className={`${fieldCls} pl-7`} placeholder="0" />
             </div>
           </div>
         </div>
         {cost > 0 && asking > 0 && (
           <div className={`mt-2 text-xs font-medium ${asking >= cost ? 'text-emerald-600' : 'text-red-600'}`}>
-            {margin >= 0 ? '+' : ''}{margin.toFixed(1)}% margin · ₦{(asking - cost).toLocaleString()} gross profit
+            {margin >= 0 ? '+' : ''}{margin.toFixed(1)}% margin · {money(asking - cost)} gross profit
           </div>
         )}
       </div>

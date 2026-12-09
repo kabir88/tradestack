@@ -8,12 +8,10 @@ import { useToast } from '@/components/Toast';
 import type { OrderRow, OrderStatus } from '@/lib/types';
 import { usePermission } from '@/lib/permissions';
 import { PERM } from '@tradestack/types';
+import { businessDate, money, phone } from '@/lib/money';
 
-function formatNGN(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n);
-}
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return businessDate(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 interface OrderItem {
@@ -120,7 +118,7 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
           {/* Buyer */}
           <section>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Buyer</p>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Customer</p>
             <p className="text-sm font-medium text-gray-900">{current.buyer.name}</p>
             <a
               href={`https://wa.me/${current.buyer.whatsappNumber}`}
@@ -128,7 +126,7 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
               rel="noopener noreferrer"
               className="text-xs text-emerald-600 hover:text-emerald-700 font-mono"
             >
-              {current.buyer.whatsappNumber}
+              {phone(current.buyer.whatsappNumber)}
             </a>
             {detail?.buyer.city && (
               <p className="text-xs text-gray-400 mt-0.5">{detail.buyer.city}</p>
@@ -164,7 +162,7 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
                       </p>
                     </div>
                     <span className="text-xs font-medium text-gray-900 shrink-0">
-                      {formatNGN(item.askingPrice)}
+                      {money(item.askingPrice)}
                     </span>
                   </div>
                 ))}
@@ -179,18 +177,18 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
               <div className="bg-gray-50 rounded-xl p-4 space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">Total</span>
-                  <span className="font-medium text-gray-900">{formatNGN(current.totalAmount)}</span>
+                  <span className="font-medium text-gray-900">{money(current.totalAmount)}</span>
                 </div>
                 {current.amountPaid > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Paid</span>
-                    <span className="font-medium text-emerald-600">{formatNGN(current.amountPaid)}</span>
+                    <span className="font-medium text-emerald-600">{money(current.amountPaid)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-sm pt-1 border-t border-gray-200">
                   <span className="text-gray-500">Balance</span>
                   <span className={`font-medium ${current.totalAmount - current.amountPaid > 0 ? 'text-red-600' : 'text-gray-400'}`}>
-                    {formatNGN(current.totalAmount - current.amountPaid)}
+                    {money(current.totalAmount - current.amountPaid)}
                   </span>
                 </div>
               </div>

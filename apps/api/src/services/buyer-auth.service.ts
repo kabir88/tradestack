@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { supabase } from '../lib/supabase';
 import type { AppError } from '../middleware/error';
+import { normalisePhone } from '../lib/locale';
 
 function appError(message: string, statusCode: number, code: string): AppError {
   const err = new Error(message) as AppError;
@@ -12,22 +13,19 @@ function appError(message: string, statusCode: number, code: string): AppError {
 
 const OTP_TTL_SECONDS = 5 * 60;
 
-function normalisePhone(phone: string): string {
-  return phone.replace(/\D/g, '').replace(/^0/, '234');
-}
 
 export const buyerAuthService = {
   async requestOtp(tenantSlug: string, rawPhone: string) {
     const { data: tenant } = await supabase
       .from('tenant')
-      .select('id, name, slug')
+      .select('id, name, slug, country')
       .eq('slug', tenantSlug)
       .maybeSingle();
 
     if (!tenant) throw appError('Store not found', 404, 'NOT_FOUND');
 
-    const phone = normalisePhone(rawPhone);
-    if (phone.length < 10) throw appError('Invalid phone number', 422, 'VALIDATION_ERROR');
+    const phone = normalisePhone(rawPhone, (tenant as { country?: string }).country ?? 'NG');
+    if (phone.length < 8) throw appError('Invalid phone number', 422, 'VALIDATION_ERROR');
 
     const otp = String(crypto.randomInt(100000, 999999));
     const key = `${(tenant as { id: string }).id}:${phone}`;
@@ -47,14 +45,14 @@ export const buyerAuthService = {
   async verifyOtp(tenantSlug: string, rawPhone: string, submittedOtp: string) {
     const { data: tenant } = await supabase
       .from('tenant')
-      .select('id, name, slug')
+      .select('id, name, slug, country')
       .eq('slug', tenantSlug)
       .maybeSingle();
 
     if (!tenant) throw appError('Store not found', 404, 'NOT_FOUND');
 
-    const t = tenant as { id: string; name: string; slug: string };
-    const phone = normalisePhone(rawPhone);
+    const t = tenant as { id: string; name: string; slug: string; country?: string };
+    const phone = normalisePhone(rawPhone, t.country ?? 'NG');
     const key = `${t.id}:${phone}`;
 
     const { data: entry } = await supabase

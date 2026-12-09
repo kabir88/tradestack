@@ -6,6 +6,7 @@ import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { getSchema } from '@/lib/schema';
 import type { PairRow } from '@/lib/types';
+import { currencyCode, currencySymbol } from '@/lib/money';
 
 const STATUSES = ['AVAILABLE', 'RESERVED', 'CONSIGNED', 'SOLD', 'RETURNED'];
 
@@ -44,7 +45,7 @@ export function BulkActionBar({ selectedIds, allPairs, onDeselect, onUpdated }: 
 
   function exportCSV() {
     const selected = allPairs.filter((p) => selectedIds.includes(p.id));
-    const header = ['Ref', 'Brand', 'Model', schema.variant_name, 'Size US', 'Grade', 'Status', 'Asking (₦)', 'Cost (₦)', 'Days held', 'Source'];
+    const header = ['Ref', 'Brand', 'Model', schema.variant_name, 'Size US', 'Grade', 'Status', `Asking (${currencyCode()})`, `Cost (${currencyCode()})`, 'Days held', 'Source'];
     const rows = selected.map((p) => [
       p.internalRef,
       p.colorway.model.brand.name,
@@ -120,7 +121,7 @@ export function BulkActionBar({ selectedIds, allPairs, onDeselect, onUpdated }: 
             <h3 className="text-sm font-semibold text-gray-900 mb-1">Update asking price</h3>
             <p className="text-xs text-gray-400 mb-4">Applies to {count} selected {itemLabel}</p>
             <div className="relative mb-4">
-              <span className="absolute inset-y-0 left-3 flex items-center text-gray-400 text-sm">₦</span>
+              <span className="absolute inset-y-0 left-3 flex items-center text-gray-400 text-sm">{currencySymbol()}</span>
               <input
                 autoFocus
                 type="number"

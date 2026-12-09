@@ -10,6 +10,8 @@ import { AlertTriangle } from 'lucide-react';
 import { PERMISSION_GROUPS, PRESETS, getPresetLabel, DEFAULT_SCHEMA, type Permission } from '@tradestack/types';
 import type { PresetKey, ProductSchema } from '@tradestack/types';
 import SchemaEditor from '@/components/ui/schema-editor';
+import { RegionSettings } from '@/components/settings/RegionSettings';
+import { SubscriptionCard } from '@/components/settings/SubscriptionCard';
 
 interface StaffUser {
   id: string;
@@ -22,7 +24,7 @@ interface StaffUser {
 }
 
 const PRESET_META: Array<{ key: PresetKey; label: string; description: string }> = [
-  { key: 'warehouse', label: 'Warehouse', description: 'Add pairs, photos, dispatch orders' },
+  { key: 'warehouse', label: 'Warehouse', description: 'Add stock, photos, dispatch orders' },
   { key: 'senior', label: 'Senior', description: 'Full access except settings write' },
   { key: 'view-only', label: 'View only', description: 'Read inventory and orders' },
   { key: 'custom', label: 'Custom', description: 'Pick specific permissions' },
@@ -401,6 +403,8 @@ export default function SettingsPage() {
         businessName: profile.businessName,
         ownerName: profile.ownerName,
       });
+      const currentUser = getUser();
+      if (currentUser) setUser({ ...currentUser, tenantName: profile.businessName, name: profile.ownerName });
       success('Profile saved');
     } catch (err) {
       toastError(err instanceof ApiError ? err.message : 'Failed to save profile');
@@ -514,6 +518,9 @@ export default function SettingsPage() {
             </button>
           </div>
         </section>
+
+        {/* Region & currency */}
+        {user?.role === 'WHOLESALER' && <RegionSettings />}
 
         {/* Product schema */}
         {user?.role === 'WHOLESALER' && (
@@ -645,31 +652,7 @@ export default function SettingsPage() {
         )}
 
         {/* Subscription */}
-        <section className="bg-white rounded-xl border border-gray-200 p-5">
-          <h2 className="text-sm font-semibold text-[#111827] mb-4">Subscription</h2>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">Current plan</span>
-              <span className="inline-flex items-center rounded px-2.5 py-1 text-xs font-semibold bg-[#FEF3C7] text-[#92400E]">
-                Starter
-              </span>
-            </div>
-            <div>
-              <div className="flex justify-between text-xs text-gray-500 mb-1.5">
-                <span>Pairs used</span>
-                <span>— / 100</span>
-              </div>
-              <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                <div className="h-full bg-[#D97706] rounded-full" style={{ width: '0%' }} />
-              </div>
-            </div>
-          </div>
-          <div className="mt-4">
-            <button className="border border-[#D97706] text-[#D97706] text-sm font-medium px-5 py-2 rounded-md hover:bg-amber-50 transition-colors">
-              Upgrade plan
-            </button>
-          </div>
-        </section>
+        <SubscriptionCard />
 
         {/* WhatsApp */}
         <section className="bg-white rounded-xl border border-gray-200 p-5">

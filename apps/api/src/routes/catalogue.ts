@@ -1,6 +1,13 @@
 import { Router, type IRouter } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { supabase } from '../lib/supabase';
+import { resolveSettings } from '../lib/locale';
+
+/** The locale fields a shopper's browser needs to show prices and dates. */
+function publicSettings(t: { country?: string; currency?: string; locale?: string; timezone?: string }) {
+  const s = resolveSettings(t);
+  return { country: s.country, currency: s.currency, locale: s.locale, timezone: s.timezone };
+}
 
 const router: IRouter = Router();
 
@@ -16,7 +23,7 @@ router.get('/:tenantSlug', async (req: Request, res: Response, next: NextFunctio
 
     const { data: tenant } = await supabase
       .from('tenant')
-      .select('id, name, slug, productSchema')
+      .select('id, name, slug, productSchema, country, currency, locale, timezone')
       .eq('slug', tenantSlug)
       .maybeSingle();
 
@@ -25,7 +32,7 @@ router.get('/:tenantSlug', async (req: Request, res: Response, next: NextFunctio
       return;
     }
 
-    const t = tenant as { id: string; name: string; slug: string; productSchema: unknown };
+    const t = tenant as { id: string; name: string; slug: string; productSchema: unknown; country?: string; currency?: string; locale?: string; timezone?: string };
 
     const { data: pairs, error } = await supabase
       .from('pair')
@@ -50,7 +57,7 @@ router.get('/:tenantSlug', async (req: Request, res: Response, next: NextFunctio
       };
     });
 
-    res.json({ success: true, data: { tenant: { id: t.id, name: t.name, slug: t.slug, productSchema: t.productSchema ?? null }, pairs: data } });
+    res.json({ success: true, data: { tenant: { id: t.id, name: t.name, slug: t.slug, productSchema: t.productSchema ?? null, settings: publicSettings(t) }, pairs: data } });
   } catch (err) { next(err); }
 });
 
@@ -58,13 +65,13 @@ router.get('/:tenantSlug/pairs/:id', async (req: Request, res: Response, next: N
   try {
     const { tenantSlug, id } = req.params;
 
-    const { data: tenant } = await supabase.from('tenant').select('id, name, slug, productSchema').eq('slug', tenantSlug).maybeSingle();
+    const { data: tenant } = await supabase.from('tenant').select('id, name, slug, productSchema, country, currency, locale, timezone').eq('slug', tenantSlug).maybeSingle();
     if (!tenant) {
       res.status(404).json({ success: false, error: 'Store not found', code: 'NOT_FOUND' });
       return;
     }
 
-    const t = tenant as { id: string; name: string; slug: string; productSchema: unknown };
+    const t = tenant as { id: string; name: string; slug: string; productSchema: unknown; country?: string; currency?: string; locale?: string; timezone?: string };
 
     const { data: pair, error } = await supabase
       .from('pair')
@@ -91,7 +98,7 @@ router.get('/:tenantSlug/pairs/:id', async (req: Request, res: Response, next: N
     res.json({
       success: true,
       data: {
-        tenant: { id: t.id, name: t.name, slug: t.slug, productSchema: t.productSchema ?? null },
+        tenant: { id: t.id, name: t.name, slug: t.slug, productSchema: t.productSchema ?? null, settings: publicSettings(t) },
         id: p['id'], internalRef: p['internalRef'],
         sizeUs: parseFloat(String(p['sizeUs'])),
         sizeUk: p['sizeUk'] != null ? parseFloat(String(p['sizeUk'])) : null,

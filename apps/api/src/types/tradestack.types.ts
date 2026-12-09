@@ -1,4 +1,5 @@
 // Inlined from @tradestack/types — kept in sync with packages/types/src/
+import type { BusinessSettings } from '../lib/locale';
 
 export interface ApiSuccess<T> {
   success: true;
@@ -71,6 +72,7 @@ export interface TenantContext {
   slug: string;
   name: string;
   plan: Plan;
+  settings: BusinessSettings;
 }
 
 export type UserRole = 'PLATFORM_ADMIN' | 'WHOLESALER' | 'STAFF';
