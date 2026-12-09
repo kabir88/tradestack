@@ -9,8 +9,8 @@ import { api, ApiError } from '@/lib/api';
 import { setToken, setUser, type StoredUser } from '@/lib/auth';
 import BeamsBackground from '@/components/ui/beams-background';
 import SchemaEditor from '@/components/ui/schema-editor';
-import type { ProductSchema } from '@kicksvault/types';
-import { SCHEMA_PRESETS, SCHEMA_PRESET_META, DEFAULT_SCHEMA } from '@kicksvault/types';
+import type { ProductSchema } from '@tradestack/types';
+import { SCHEMA_PRESETS, SCHEMA_PRESET_META, DEFAULT_SCHEMA } from '@tradestack/types';
 
 interface RegisterResponse {
   token: string;
@@ -186,7 +186,7 @@ export default function RegisterPage() {
                   <input id="reg-business-name"
                     type="text" required value={form.tenantName}
                     onChange={handleNameChange}
-                    placeholder="Lagos Kicks Co."
+                    placeholder="Acme Trading Co."
                     className={inputClass}
                   />
                 </div>
@@ -203,7 +203,7 @@ export default function RegisterPage() {
                     <input id="reg-slug"
                       type="text" required pattern="[a-z0-9\-]+"
                       value={form.tenantSlug} onChange={set('tenantSlug')}
-                      placeholder="lagos-kicks"
+                      placeholder="acme-trading"
                       className="flex-1 px-3 py-3 text-sm text-white bg-transparent outline-none placeholder:text-white/30"
                     />
                   </div>

@@ -1,14 +1,14 @@
 {
-  "name": "kicksvault",
+  "name": "tradestack",
   "private": true,
   "scripts": {
     "dev": "turbo run dev --env-mode=loose",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "type-check": "turbo run type-check",
-    "db:migrate": "pnpm --filter @kicksvault/db migrate",
-    "db:seed": "pnpm --filter @kicksvault/db seed",
-    "db:studio": "pnpm --filter @kicksvault/db studio",
+    "db:migrate": "pnpm --filter @tradestack/db migrate",
+    "db:seed": "pnpm --filter @tradestack/db seed",
+    "db:studio": "pnpm --filter @tradestack/db studio",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {

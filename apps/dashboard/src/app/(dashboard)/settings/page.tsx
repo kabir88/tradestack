@@ -7,8 +7,8 @@ import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { IconLock, IconPlus, IconTrash, IconX, IconChevronLeft, IconPencil, IconSend } from '@tabler/icons-react';
 import { AlertTriangle } from 'lucide-react';
-import { PERMISSION_GROUPS, PRESETS, getPresetLabel, DEFAULT_SCHEMA, type Permission } from '@kicksvault/types';
-import type { PresetKey, ProductSchema } from '@kicksvault/types';
+import { PERMISSION_GROUPS, PRESETS, getPresetLabel, DEFAULT_SCHEMA, type Permission } from '@tradestack/types';
+import type { PresetKey, ProductSchema } from '@tradestack/types';
 import SchemaEditor from '@/components/ui/schema-editor';
 
 interface StaffUser {

@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ['@kicksvault/ui'],
+  transpilePackages: ['@tradestack/ui'],
   async rewrites() {
     const target = (process.env.API_PROXY_TARGET || 'http://localhost:3001').replace(/\/$/, '');
     return [{ source: '/v1/:path*', destination: `${target}/v1/:path*` }];

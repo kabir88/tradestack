@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { supabase } from '../lib/supabase';
-import type { UserRole, TenantContext } from '../types/kicksvault.types';
+import type { UserRole, TenantContext } from '../types/tradestack.types';
 
 export async function tenantMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {

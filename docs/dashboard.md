@@ -21,7 +21,7 @@ this exact design spec. Replace all existing styles.
 ## SIDEBAR
 - Background #1A1A1A, width 220px
 - Top logo section: amber square icon with sneaker icon, 
-  "KicksVault" text in white
+  "TradeStack" text in white
 - Nav items: icon + label, inactive = rgba(255,255,255,0.5), 
   hover = rgba(255,255,255,0.85) with subtle bg
 - Active nav item: background #D97706, text white

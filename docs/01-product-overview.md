@@ -1,8 +1,8 @@
 # 01 — Product Overview
 
-## What KicksVault is
+## What TradeStack is
 
-KicksVault is a vertical SaaS platform built exclusively for Nigerian premium sneaker wholesalers. It is not a generic inventory tool adapted for sneakers — it is built from the ground up around how the Nigerian premium sneaker wholesale market actually works.
+TradeStack is a vertical SaaS platform built exclusively for Nigerian premium sneaker wholesalers. It is not a generic inventory tool adapted for sneakers — it is built from the ground up around how the Nigerian premium sneaker wholesale market actually works.
 
 The platform manages the full lifecycle of a premium sneaker pair:
 
@@ -32,26 +32,26 @@ Every pair is tracked individually as its own asset. A Jordan 4 Thunder in size 
 - Manages billing, onboarding, platform health
 - Can impersonate any tenant for support purposes
 - Sees aggregated platform metrics (total GMV, active tenants, MRR)
-- Lives at: `admin.kicksvault.com`
+- Lives at: `admin.tradestack.app`
 
 ### 2. Wholesaler — Tenant Owner
 - Every wholesaler is a tenant with a completely isolated workspace
 - Owns their inventory, buyer relationships, sourcing data, and analytics
 - Can invite staff members and set their permissions
 - Subscribes to a plan (Free / Growth / Pro / Enterprise)
-- Lives at: `app.kicksvault.com` — authenticated
+- Lives at: `app.tradestack.app` — authenticated
 
 ### 3. Staff — Warehouse Team
 - Invited by the wholesaler to their tenant workspace
 - Restricted permissions: can receive stock, photograph pairs, update condition grades
 - Cannot view financials, buyer credit profiles, or sourcing costs
 - Cannot delete records
-- Lives at: `app.kicksvault.com` — authenticated, restricted role
+- Lives at: `app.tradestack.app` — authenticated, restricted role
 
 ### 4. Buyer — Retailer or Reseller
 - Boutique owners, Instagram resellers, market traders
 - Does NOT need to create an account to browse
-- Receives a unique link per wholesaler: `[tenant].kicksvault.com`
+- Receives a unique link per wholesaler: `[tenant].tradestack.app`
 - Submits OTP (via WhatsApp) to place an order — no password
 - Can see: catalogue, live stock, authentication certificates, their order history
 - Cannot see: other buyers, sourcing costs, wholesaler's financials
@@ -60,7 +60,7 @@ Every pair is tracked individually as its own asset. A Jordan 4 Thunder in size 
 
 ## The two surfaces
 
-### Admin Dashboard — `app.kicksvault.com`
+### Admin Dashboard — `app.tradestack.app`
 Used by: Wholesaler, Staff, Platform Admin
 
 Pages:
@@ -71,7 +71,7 @@ Pages:
 - Analytics (profit/loss, velocity, capital intelligence)
 - Settings (tenant profile, staff, subscription, WhatsApp config)
 
-### Buyer Portal — `[tenant-slug].kicksvault.com`
+### Buyer Portal — `[tenant-slug].tradestack.app`
 Used by: Buyers
 
 Pages:

@@ -7,7 +7,7 @@ import type {
   AssistantChatTurn,
   AssistantReply,
   CatalogueDocument,
-} from '@kicksvault/types';
+} from '@tradestack/types';
 
 export interface ChatEntry {
   id: string;

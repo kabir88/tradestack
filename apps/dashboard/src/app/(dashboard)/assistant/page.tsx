@@ -7,7 +7,7 @@ import { AssistantChat } from '@/components/assistant/AssistantChat';
 import { KnowledgePanel } from '@/components/assistant/KnowledgePanel';
 import { useAssistantChat, useCatalogueDocuments } from '@/hooks/useAssistant';
 import { usePermission } from '@/lib/permissions';
-import { PERM } from '@kicksvault/types';
+import { PERM } from '@tradestack/types';
 
 export default function AssistantPage() {
   const router = useRouter();

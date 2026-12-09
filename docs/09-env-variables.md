@@ -69,7 +69,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://[PROJECT_REF].supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...  # From Supabase → Settings → API → anon key
 
 # App config
-NEXT_PUBLIC_APP_NAME=KicksVault
+NEXT_PUBLIC_APP_NAME=TradeStack
 NEXT_PUBLIC_PORTAL_BASE_URL=http://localhost:3002
 ```
 
@@ -86,7 +86,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://[PROJECT_REF].supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 
 # App config
-NEXT_PUBLIC_APP_NAME=KicksVault
+NEXT_PUBLIC_APP_NAME=TradeStack
 ```
 
 ---
@@ -98,7 +98,7 @@ Set all `NEXT_PUBLIC_*` variables in Vercel dashboard → Project → Settings �
 
 Production values:
 ```
-NEXT_PUBLIC_API_URL=https://api.kicksvault.com/v1
+NEXT_PUBLIC_API_URL=https://api.tradestack.app/v1
 NEXT_PUBLIC_SUPABASE_URL=https://[PROJECT_REF].supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=[real anon key]
 ```
@@ -110,7 +110,7 @@ Production values differ from development:
 ```
 NODE_ENV=production
 PORT=3001
-CORS_ORIGIN=https://app.kicksvault.com,https://*.kicksvault.com
+CORS_ORIGIN=https://app.tradestack.app,https://*.tradestack.app
 DATABASE_URL=[production pooled URL]
 DIRECT_DATABASE_URL=[production direct URL]
 PAYSTACK_SECRET_KEY=sk_live_[real key]  # NOT sk_test_

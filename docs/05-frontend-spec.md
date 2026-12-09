@@ -2,10 +2,10 @@
 
 ## Two applications, one design system
 
-### Admin Dashboard — `app.kicksvault.com`
+### Admin Dashboard — `app.tradestack.app`
 Built with Next.js 14 App Router. Authenticated. Used by wholesaler, staff, platform admin.
 
-### Buyer Portal — `[tenant].kicksvault.com`
+### Buyer Portal — `[tenant].tradestack.app`
 Built with Next.js 14 App Router. No login required to browse. Mobile-first (375px baseline width). Used by buyers.
 
 ### Shared package — `packages/ui`
@@ -16,7 +16,7 @@ Both apps import from here. Contains: base components (Button, Input, Card, Badg
 ## Admin Dashboard — Route Structure
 
 ```
-app.kicksvault.com/
+app.tradestack.app/
 ├── (auth)/
 │   ├── login/                    — Login page
 │   ├── register/                 — New tenant registration
@@ -162,7 +162,7 @@ app.kicksvault.com/
 ## Buyer Portal — Route Structure
 
 ```
-[tenant].kicksvault.com/
+[tenant].tradestack.app/
 ├── page.tsx                — Catalogue (browse all available pairs)
 ├── pair/[id]/page.tsx      — Pair detail + order button
 ├── cart/page.tsx           — Cart review
@@ -216,7 +216,7 @@ app.kicksvault.com/
 Completely public — no auth required. Designed to be screenshot-proof (buyer can share it, but it contains the pair's unique data making fakes obvious).
 
 **Shows:**
-- KicksVault certification header
+- TradeStack certification header
 - Wholesaler's business name and tenant slug
 - Pair identity: brand, model, colorway, official SKU, size
 - Condition grade (large, prominent)

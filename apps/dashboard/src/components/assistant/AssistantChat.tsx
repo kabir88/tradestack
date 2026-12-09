@@ -11,7 +11,7 @@ import {
   IconSparkles,
   IconX,
 } from '@tabler/icons-react';
-import type { AssistantReply } from '@kicksvault/types';
+import type { AssistantReply } from '@tradestack/types';
 import type { ChatEntry } from '@/hooks/useAssistant';
 
 const SUGGESTIONS = [

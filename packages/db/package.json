@@ -1,5 +1,5 @@
 {
-  "name": "@kicksvault/db",
+  "name": "@tradestack/db",
   "version": "0.0.1",
   "private": true,
   "main": "./client.ts",
