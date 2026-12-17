@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { IconPlus } from '@tabler/icons-react';
 import { Topbar } from '@/components/layout/Topbar';
 import { OrderTable } from '@/components/orders/OrderTable';
 import { OrderSlideOver } from '@/components/orders/OrderSlideOver';
@@ -23,6 +25,7 @@ function StatCard({ label, value, sub, color }: { label: string; value: string; 
 
 export default function OrdersPage() {
   const canViewFinancials = usePermission(PERM.ORDERS_FINANCIALS);
+  const canSell = usePermission(PERM.ORDERS_CONFIRM);
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
   const [selectedOrder, setSelectedOrder] = useState<OrderRow | null>(null);
@@ -30,9 +33,10 @@ export default function OrdersPage() {
   const { orders, pagination, loading, error, refetch } = useOrders({ status: statusFilter || undefined, page });
   const { orders: allOrders } = useOrders({});
 
-  const totalRevenue = allOrders.filter((o) => o.status === 'PAID').reduce((sum, o) => sum + o.totalAmount, 0);
+  const totalRevenue = allOrders.filter((o) => o.paymentStatus === 'PAID').reduce((sum, o) => sum + o.totalAmount, 0);
   const pendingCount = allOrders.filter((o) => o.status === 'PENDING').length;
-  const paidCount = allOrders.filter((o) => o.status === 'PAID').length;
+  const paidCount = allOrders.filter((o) => o.paymentStatus === 'PAID').length;
+  const owedCount = allOrders.filter((o) => o.paymentStatus === 'UNPAID' || o.paymentStatus === 'PARTIAL').length;
 
   async function handleStatusChange(id: string, status: 'CONFIRMED' | 'CANCELLED' | 'DISPATCHED') {
     const endpoint = status === 'CONFIRMED'
@@ -52,7 +56,7 @@ export default function OrdersPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
           <StatCard label="Total orders" value={loading ? '—' : String(allOrders.length)} />
           <StatCard label="Pending" value={loading ? '—' : String(pendingCount)} color="text-[#D97706]" />
-          <StatCard label="Paid" value={loading ? '—' : String(paidCount)} color="text-emerald-600" />
+          <StatCard label="Paid" value={loading ? '—' : String(paidCount)} color="text-emerald-600" sub={owedCount ? `${owedCount} still owe money` : undefined} />
           {canViewFinancials && (
             <StatCard label="Revenue" value={loading ? '—' : money(totalRevenue)} sub="from paid orders" />
           )}
@@ -66,6 +70,7 @@ export default function OrdersPage() {
               { label: 'Confirmed', value: 'CONFIRMED' },
               { label: 'Paid', value: 'PAID' },
               { label: 'Dispatched', value: 'DISPATCHED' },
+              { label: 'Completed', value: 'DELIVERED' },
               { label: 'Cancelled', value: 'CANCELLED' },
             ].map((tab) => (
               <button
@@ -79,9 +84,16 @@ export default function OrdersPage() {
               </button>
             ))}
           </div>
-          {pagination && (
-            <p className="text-sm text-gray-500">{pagination.total} order{pagination.total !== 1 ? 's' : ''}</p>
-          )}
+          <div className="flex items-center gap-3">
+            {pagination && (
+              <p className="text-sm text-gray-500">{pagination.total} order{pagination.total !== 1 ? 's' : ''}</p>
+            )}
+            {canSell && (
+              <Link href="/sell" className="inline-flex items-center gap-1.5 bg-[#D97706] hover:bg-[#B45309] text-white text-sm font-medium px-3.5 py-2 rounded-lg">
+                <IconPlus size={16} /> New sale
+              </Link>
+            )}
+          </div>
         </div>
 
         <OrderTable
@@ -97,7 +109,8 @@ export default function OrdersPage() {
         <OrderSlideOver
           order={selectedOrder}
           onClose={() => setSelectedOrder(null)}
-          onStatusChange={(id, status) => { void handleStatusChange(id, status); }}
+          onStatusChange={() => { void refetch(); setSelectedOrder(null); }}
+          onPaid={() => { void refetch(); }}
         />
       </main>
     </>

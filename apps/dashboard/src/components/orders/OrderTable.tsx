@@ -4,6 +4,7 @@ import { IconChevronRight } from '@tabler/icons-react';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import type { OrderRow, Pagination, OrderStatus } from '@/lib/types';
 import { businessDate, money, phone } from '@/lib/money';
+import { CHANNEL_LABELS, PAYMENT_STATUS_STYLE, customerLabel, orderLabel } from '@/lib/sales';
 
 function formatDate(iso: string) {
   return businessDate(iso, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -59,7 +60,7 @@ export function OrderTable({ orders, pagination, loading, error, onPageChange, o
     <div>
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="hidden md:grid grid-cols-[80px_2fr_100px_130px_110px_100px_32px] gap-4 px-5 py-3 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wide">
-          <span>Order ID</span>
+          <span>Order</span>
           <span>Customer</span>
           <span>Items</span>
           <span>Total</span>
@@ -74,16 +75,23 @@ export function OrderTable({ orders, pagination, loading, error, onPageChange, o
             onClick={() => onRowClick(order)}
             className="w-full text-left flex md:grid md:grid-cols-[80px_2fr_100px_130px_110px_100px_32px] gap-4 items-center px-5 py-3.5 border-b border-gray-100 last:border-0 hover:bg-[#FFFBEB] transition-colors group"
           >
-            <span className="text-xs font-mono text-gray-500 hidden md:block">{order.id.slice(0, 8).toUpperCase()}</span>
+            <span className="text-xs font-mono text-gray-500 hidden md:block">{orderLabel(order)}</span>
             <div className="flex-1 md:flex-none min-w-0">
-              <p className="text-sm font-medium text-gray-900 truncate">{order.buyer.name}</p>
-              <p className="text-xs text-gray-400 font-mono truncate">{phone(order.buyer.whatsappNumber)}</p>
+              <p className="text-sm font-medium text-gray-900 truncate">{customerLabel(order)}</p>
+              <p className="text-xs text-gray-400 truncate">
+                {order.buyer ? <span className="font-mono">{phone(order.buyer.whatsappNumber)}</span> : (CHANNEL_LABELS[order.channel] ?? order.channel)}
+              </p>
             </div>
             <span className="hidden md:block text-sm text-gray-600">
-              {order.itemCount} pair{order.itemCount !== 1 ? 's' : ''}
+              {order.itemCount} item{order.itemCount !== 1 ? 's' : ''}
             </span>
-            <span className="hidden md:block text-sm font-medium text-gray-900">
-              {money(order.totalAmount)}
+            <span className="hidden md:block">
+              <span className="block text-sm font-medium text-gray-900">{money(order.totalAmount)}</span>
+              {order.paymentStatus !== 'PAID' && (
+                <span className={`inline-block mt-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded ${PAYMENT_STATUS_STYLE[order.paymentStatus].className}`}>
+                  {PAYMENT_STATUS_STYLE[order.paymentStatus].label}
+                </span>
+              )}
             </span>
             <span className="hidden md:block">
               <OrderStatusBadge status={order.status as OrderStatus} />

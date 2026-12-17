@@ -78,9 +78,15 @@ export interface Source {
   contactInfo: string | null;
 }
 
+export type PaymentStatus = 'UNPAID' | 'PARTIAL' | 'PAID' | 'REFUNDED';
+
 export interface OrderRow {
   id: string;
+  orderNumber: number | null;
   status: OrderStatus;
+  channel: 'WHATSAPP' | 'PORTAL' | 'INSTAGRAM' | 'PHYSICAL';
+  paymentStatus: PaymentStatus;
+  customerName: string | null;
   totalAmount: number;
   amountPaid: number;
   paymentUrl: string | null;
@@ -90,7 +96,8 @@ export interface OrderRow {
   confirmedAt: string | null;
   paidAt: string | null;
   updatedAt: string;
-  buyer: { id: string; name: string; whatsappNumber: string };
+  /** Empty for a walk-in sale. */
+  buyer: { id: string; name: string; whatsappNumber: string } | null;
   itemCount: number;
 }
 

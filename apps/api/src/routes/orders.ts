@@ -32,7 +32,7 @@ router.get(
 
       let query = supabase
         .from('order')
-        .select('id, status, totalAmount, amountPaid, paymentUrl, notes, deliveryAddress, placedAt, confirmedAt, paidAt, updatedAt, buyer(id, name, whatsappNumber), order_item(id)', { count: 'exact' })
+        .select('id, orderNumber, status, channel, paymentStatus, customerName, totalAmount, amountPaid, paymentUrl, notes, deliveryAddress, placedAt, confirmedAt, paidAt, updatedAt, buyer(id, name, whatsappNumber), order_item(id, quantity)', { count: 'exact' })
         .eq('tenantId', req.tenant.id)
         .order('placedAt', { ascending: false })
         .range(skip, skip + perPage - 1);
@@ -44,11 +44,15 @@ router.get(
 
       const orders = (data ?? []).map((o) => {
         const row = o as unknown as Record<string, unknown> & {
-          buyer: { id: string; name: string; whatsappNumber: string };
-          order_item: Array<{ id: string }>;
+          buyer: { id: string; name: string; whatsappNumber: string } | null;
+          order_item: Array<{ id: string; quantity: number | null }>;
         };
         return {
           id: row['id'], status: row['status'],
+          orderNumber: row['orderNumber'] ?? null,
+          channel: row['channel'],
+          paymentStatus: row['paymentStatus'] ?? 'UNPAID',
+          customerName: row['customerName'] ?? null,
           totalAmount: parseFloat(String(row['totalAmount'])),
           amountPaid: parseFloat(String(row['amountPaid'])),
           paymentUrl: row['paymentUrl'] ?? null,
@@ -57,7 +61,7 @@ router.get(
           placedAt: row['placedAt'], confirmedAt: row['confirmedAt'] ?? null,
           paidAt: row['paidAt'] ?? null, updatedAt: row['updatedAt'],
           buyer: row.buyer,
-          itemCount: row.order_item.length,
+          itemCount: row.order_item.reduce((n, i) => n + (i.quantity ?? 1), 0),
         };
       });
 

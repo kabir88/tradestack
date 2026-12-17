@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconX, IconCheck, IconBan, IconTruck, IconLink } from '@tabler/icons-react';
+import Link from 'next/link';
+import { IconX, IconCheck, IconBan, IconTruck, IconLink, IconCash, IconReceipt } from '@tabler/icons-react';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
@@ -9,48 +10,35 @@ import type { OrderRow, OrderStatus } from '@/lib/types';
 import { usePermission } from '@/lib/permissions';
 import { PERM } from '@tradestack/types';
 import { businessDate, money, phone } from '@/lib/money';
+import { CHANNEL_LABELS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_STYLE, customerLabel, orderLabel, type SaleDetail } from '@/lib/sales';
+import { RecordPaymentModal } from '@/components/sales/RecordPaymentModal';
 
 function formatDate(iso: string) {
   return businessDate(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
-
-interface OrderItem {
-  id: string;
-  askingPrice: number;
-  pair: {
-    id: string;
-    internalRef: string;
-    sizeUs: number;
-    conditionGrade: string;
-    colorway: { name: string; model: { name: string; brand: { name: string } } };
-    photo: Array<{ url: string; sortOrder: number; isAuthPhoto: boolean }>;
-  };
-}
-
-interface OrderDetail extends OrderRow {
-  order_item?: OrderItem[];
-  buyer: OrderRow['buyer'] & { email?: string | null; city?: string | null };
 }
 
 interface Props {
   order: OrderRow | null;
   onClose: () => void;
   onStatusChange: (id: string, newStatus: 'CONFIRMED' | 'CANCELLED' | 'DISPATCHED') => void;
+  /** Called after a payment is recorded, with the order's new totals. */
+  onPaid?: (order: SaleDetail) => void;
 }
 
-export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
+export function OrderSlideOver({ order, onClose, onStatusChange, onPaid }: Props) {
   const { success, error: toastError } = useToast();
   const canConfirm = usePermission(PERM.ORDERS_CONFIRM);
   const canDispatch = usePermission(PERM.ORDERS_DISPATCH);
   const canViewFinancials = usePermission(PERM.ORDERS_FINANCIALS);
-  const [detail, setDetail] = useState<OrderDetail | null>(null);
+  const [detail, setDetail] = useState<SaleDetail | null>(null);
+  const [paying, setPaying] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [actioning, setActioning] = useState(false);
 
   useEffect(() => {
     if (!order) { setDetail(null); return; }
     setLoadingDetail(true);
-    api.get<OrderDetail>(`/orders/${order.id}/detail`)
+    api.get<SaleDetail>(`/sales/${order.id}`)
       .then(setDetail)
       .catch(() => setDetail(null))
       .finally(() => setLoadingDetail(false));
@@ -58,10 +46,16 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
 
   if (!order) return null;
 
-  const current = detail ?? order;
-  const isPending = current.status === 'PENDING';
-  const isConfirmed = current.status === 'CONFIRMED' || current.status === 'PAID';
+  const current = order;
+  const isPending = order.status === 'PENDING';
+  const isConfirmed = order.status === 'CONFIRMED' || order.status === 'PAID';
   const items = detail?.order_item ?? [];
+  const payments = detail?.payment ?? [];
+  const total = Number(detail?.totalAmount ?? order.totalAmount);
+  const paid = Number(detail?.amountPaid ?? order.amountPaid);
+  const balance = Math.max(total - paid, 0);
+  const paymentStatus = detail?.paymentStatus ?? order.paymentStatus;
+  const canRecordPayment = canConfirm && balance > 0 && order.status !== 'CANCELLED' && order.status !== 'REFUNDED';
 
   async function handleAction(action: 'CONFIRMED' | 'CANCELLED' | 'DISPATCHED') {
     if (!order) return;
@@ -103,8 +97,10 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
           <div>
-            <p className="text-xs text-gray-400 font-mono">{order.id.slice(0, 8).toUpperCase()}</p>
-            <h2 className="text-base font-semibold text-[#111827] mt-0.5">{current.buyer.name}</h2>
+            <p className="text-xs text-gray-400">
+              <span className="font-mono">{orderLabel(order)}</span> · {CHANNEL_LABELS[order.channel] ?? order.channel}
+            </p>
+            <h2 className="text-base font-semibold text-[#111827] mt-0.5">{customerLabel(order)}</h2>
           </div>
           <div className="flex items-center gap-3">
             <OrderStatusBadge status={current.status as OrderStatus} />
@@ -116,22 +112,21 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-          {/* Buyer */}
-          <section>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Customer</p>
-            <p className="text-sm font-medium text-gray-900">{current.buyer.name}</p>
-            <a
-              href={`https://wa.me/${current.buyer.whatsappNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-emerald-600 hover:text-emerald-700 font-mono"
-            >
-              {phone(current.buyer.whatsappNumber)}
-            </a>
-            {detail?.buyer.city && (
-              <p className="text-xs text-gray-400 mt-0.5">{detail.buyer.city}</p>
-            )}
-          </section>
+          {/* Customer */}
+          {order.buyer && (
+            <section>
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Customer</p>
+              <p className="text-sm font-medium text-gray-900">{order.buyer.name}</p>
+              <a
+                href={`https://wa.me/${order.buyer.whatsappNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-emerald-600 hover:text-emerald-700 font-mono"
+              >
+                {phone(order.buyer.whatsappNumber)}
+              </a>
+            </section>
+          )}
 
           {/* Order items */}
           {loadingDetail ? (
@@ -144,26 +139,19 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
           ) : items.length > 0 ? (
             <section>
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
-                Items ({items.length})
+                Items ({items.reduce((n, i) => n + i.quantity, 0)})
               </p>
-              <div className="space-y-2">
+              <div className="divide-y divide-gray-100 bg-gray-50 rounded-xl">
                 {items.map((item) => (
-                  <div key={item.id} className="flex items-center gap-3 bg-gray-50 rounded-xl p-3">
-                    <div className="w-10 h-10 bg-amber-50 rounded-lg flex items-center justify-center shrink-0">
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 text-amber-400"><path d="M4 18h12a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4H8l-4 5v4z"/><path d="M8 9V7a3 3 0 0 1 6 0v2"/></svg>
-                    </div>
+                  <div key={item.id} className="flex items-start gap-3 px-3 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-gray-900 truncate">
-                        {item.pair.colorway.model.brand.name} {item.pair.colorway.model.name}
-                      </p>
-                      <p className="text-xs text-gray-500 truncate">{item.pair.colorway.name}</p>
-                      <p className="text-xs text-gray-400">
-                        US {item.pair.sizeUs} · {item.pair.conditionGrade} · <span className="font-mono">{item.pair.internalRef}</span>
+                      <p className="text-sm text-gray-900 truncate">{item.description ?? item.pair?.internalRef ?? 'Item'}</p>
+                      <p className="text-xs text-gray-500">
+                        {item.quantity} × {money(item.unitPrice ?? item.price)}
+                        {Number(item.discount) > 0 && <> · −{money(item.discount)}</>}
                       </p>
                     </div>
-                    <span className="text-xs font-medium text-gray-900 shrink-0">
-                      {money(item.askingPrice)}
-                    </span>
+                    <span className="text-sm font-medium text-gray-900 shrink-0">{money(item.lineTotal ?? item.price)}</span>
                   </div>
                 ))}
               </div>
@@ -173,23 +161,46 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
           {/* Summary */}
           {canViewFinancials && (
             <section>
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Summary</p>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Payment</p>
+                <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${PAYMENT_STATUS_STYLE[paymentStatus].className}`}>
+                  {PAYMENT_STATUS_STYLE[paymentStatus].label}
+                </span>
+              </div>
               <div className="bg-gray-50 rounded-xl p-4 space-y-2">
+                {detail && Number(detail.discountTotal) > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Discount</span>
+                    <span className="text-gray-700">−{money(detail.discountTotal)}</span>
+                  </div>
+                )}
+                {detail && Number(detail.taxTotal) > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Tax</span>
+                    <span className="text-gray-700">{money(detail.taxTotal)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">Total</span>
-                  <span className="font-medium text-gray-900">{money(current.totalAmount)}</span>
+                  <span className="font-medium text-gray-900">{money(total)}</span>
                 </div>
-                {current.amountPaid > 0 && (
+                {payments.map((p) => (
+                  <div key={p.id} className="flex justify-between text-sm">
+                    <span className="text-gray-500">
+                      {PAYMENT_METHOD_LABELS[p.method] ?? p.method} · {businessDate(p.paidAt, { day: 'numeric', month: 'short' })}
+                    </span>
+                    <span className="font-medium text-emerald-600">{money(p.amount)}</span>
+                  </div>
+                ))}
+                {payments.length === 0 && paid > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Paid</span>
-                    <span className="font-medium text-emerald-600">{money(current.amountPaid)}</span>
+                    <span className="font-medium text-emerald-600">{money(paid)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-sm pt-1 border-t border-gray-200">
-                  <span className="text-gray-500">Balance</span>
-                  <span className={`font-medium ${current.totalAmount - current.amountPaid > 0 ? 'text-red-600' : 'text-gray-400'}`}>
-                    {money(current.totalAmount - current.amountPaid)}
-                  </span>
+                  <span className="text-gray-500">Still owed</span>
+                  <span className={`font-medium ${balance > 0 ? 'text-red-600' : 'text-gray-400'}`}>{money(balance)}</span>
                 </div>
               </div>
             </section>
@@ -264,7 +275,23 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
               Mark dispatched
             </button>
           )}
-          {canViewFinancials && (
+          {canRecordPayment && (
+            <button
+              onClick={() => setPaying(true)}
+              className="w-full flex items-center justify-center gap-2 bg-[#D97706] hover:bg-[#B45309] text-white text-sm font-medium py-2.5 rounded-md transition-colors"
+            >
+              <IconCash size={16} />
+              Record payment
+            </button>
+          )}
+          <Link
+            href={`/sales/${order.id}`}
+            className="w-full flex items-center justify-center gap-2 border border-gray-200 text-gray-600 hover:bg-gray-50 text-sm font-medium py-2.5 rounded-md transition-colors"
+          >
+            <IconReceipt size={16} />
+            Receipt
+          </Link>
+          {canViewFinancials && order.channel !== 'PHYSICAL' && balance > 0 && (
             <button
               disabled={actioning}
               onClick={() => { void handlePaymentLink(); }}
@@ -276,6 +303,21 @@ export function OrderSlideOver({ order, onClose, onStatusChange }: Props) {
           )}
         </div>
       </div>
+
+      {paying && (
+        <RecordPaymentModal
+          orderId={order.id}
+          orderLabel={orderLabel(order)}
+          balanceDue={balance}
+          onClose={() => setPaying(false)}
+          onSaved={(updated) => {
+            setPaying(false);
+            setDetail(updated);
+            success('Payment recorded');
+            onPaid?.(updated);
+          }}
+        />
+      )}
     </>
   );
 }

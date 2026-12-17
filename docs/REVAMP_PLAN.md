@@ -1,6 +1,6 @@
 # TradeStack revamp plan: from sneaker tool to global inventory and sales platform
 
-Status: **approved 9 Dec 2026.** Phase 0 shipped 9 Dec; Phase 1 built 17 Dec (see below).
+Status: **approved 9 Dec 2026.** Phase 0 shipped 9 Dec; Phase 1 built 17 Dec; Phase 2a (in-store selling) built 17 Dec (see below).
 
 ## Goal
 
@@ -101,11 +101,20 @@ What shipped, and how it differs from the first draft:
 - **Moved to Phase 2:** selling counted products in the buyer portal, since that runs through the order function being rebuilt there.
 
 ### Phase 2: selling
-1. `sale_order` / `sale_line` / `payment` replace the one-unit-per-line `order` / `order_item` / `sale`. Existing orders are migrated.
-2. A point-of-sale screen for quick sales: search or scan, cart, discount, tax, take payment, receipt by print, PDF or WhatsApp.
-3. Invoices and receipts with the business logo and a number sequence.
-4. Multiple payments per order (part-payments update customer balance), and returns and refunds that put stock back.
-5. Payment providers chosen by country: Stripe as the global default, with Paystack and Flutterwave for Africa. Each charges in the tenant's currency.
+Built in slices.
+
+**2a — in-store selling and payments: built (migration 009).**
+- **The existing `order` / `order_item` tables were extended rather than replaced**, so the buyer portal and `create_portal_order` keep working untouched. Orders now have a number per business (`#1`, `#2`…), subtotal / discount / tax totals, the currency, a payment status (unpaid, part paid, paid, refunded), and may have no customer (walk-in sales). Lines can be a counted product with a quantity or a one-off unit. In-store sales use the existing `PHYSICAL` channel.
+- **`payment` table**: every payment is a row (cash, bank transfer, card, mobile money, or an online provider). An order's amount paid, payment status and the customer's balance are recalculated from them. The same provider reference is never recorded twice, so webhook retries are harmless.
+- **Sell screen** (`/sell`): search or scan, cart with quantities, price changes and discounts, tax by the business's rules, take cash (with change) or another method, part-payment or pay later for a chosen customer. Prices are worked out by one shared function (`packages/types/src/pricing.ts`) on the screen and in the API, and checked again in the database.
+- **Receipt page** (`/sales/:id`): print (80 mm friendly) or send on WhatsApp, and record later payments. Orders list shows numbers, walk-ins and what's still owed.
+- **Bug fixed:** a Paystack payment used to mark the order paid but leave its units reserved. Paying in full now marks them sold and records the sale. Analytics revenue counts orders by payment status, so in-store sales are included.
+
+**Still to do in Phase 2:**
+- 2b. Returns and refunds that put stock back.
+- 2c. The buyer portal sells counted products (quantity cart; reworks `create_portal_order`).
+- 2d. Online payments chosen by country: Stripe as the global default, Paystack and Flutterwave for Africa, each charging in the business's currency. Needs Stripe keys.
+- Later: invoices with the business logo, PDF receipts, renaming `pair`.
 
 ### Phase 3: buying
 Suppliers, purchase orders, receiving stock at cost, reorder levels and low-stock alerts.

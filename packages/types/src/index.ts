@@ -8,3 +8,4 @@ export * from './permissions';
 export * from './product-schema';
 export * from './assistant.types';
 export * from './locale';
+export * from './pricing';
