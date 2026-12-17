@@ -125,6 +125,10 @@ model Pair {
   costPrice    Decimal @db.Decimal(12, 2)
   askingPrice  Decimal @db.Decimal(12, 2)
 
+  // Phase 1: every pair is a unit of a SERIALIZED product (migrations/008)
+  variantId  String?
+  locationId String?
+
   status          PairStatus @default(AVAILABLE)
   isAuthenticated Boolean    @default(false)
 
@@ -137,6 +141,8 @@ model Pair {
   tenant        Tenant           @relation(fields: [tenantId], references: [id])
   colorway      Colorway         @relation(fields: [colorwayId], references: [id])
   source        Source           @relation(fields: [sourceId], references: [id])
+  variant       ProductVariant?  @relation(fields: [variantId, tenantId], references: [id, tenantId])
+  location      Location?        @relation(fields: [locationId, tenantId], references: [id, tenantId])
   photos        Photo[]
   conditionLogs ConditionLog[]
   sale          Sale?
@@ -472,4 +478,109 @@ enum BuyerTier {
   STANDARD
   VIP
   WHOLESALE
+}
+
+// ─── Phase 1: products, variants, locations, stock ledger (migrations/008) ───
+
+enum ProductTrackingMode {
+  QUANTITY
+  SERIALIZED
+}
+
+enum StockMovementType {
+  OPENING
+  PURCHASE
+  SALE
+  RETURN
+  ADJUSTMENT
+  DAMAGE
+  TRANSFER_IN
+  TRANSFER_OUT
+}
+
+model Location {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+  isDefault Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @default(now()) @db.Timestamptz
+
+  pairs     Pair[]
+  movements StockMovement[]
+
+  @@unique([id, tenantId], map: "location_id_tenant_key")
+  @@unique([tenantId, name], map: "location_tenant_name_key")
+  @@map("location")
+}
+
+model Product {
+  id           String              @id @default(uuid())
+  tenantId     String
+  name         String
+  description  String?
+  category     String?
+  brand        String?
+  trackingMode ProductTrackingMode @default(QUANTITY)
+  unit         String              @default("piece")
+  taxRate      Decimal?            @db.Decimal(5, 2)
+  attributes   Json                @default("{}")
+  images       String[]            @default([])
+  isActive     Boolean             @default(true)
+  legacyKey    String?
+  createdAt    DateTime            @default(now()) @db.Timestamptz
+  updatedAt    DateTime            @default(now()) @db.Timestamptz
+
+  variants ProductVariant[]
+
+  @@unique([id, tenantId], map: "product_id_tenant_key")
+  @@index([tenantId, isActive, name], map: "product_tenant_active_name_idx")
+  @@map("product")
+}
+
+model ProductVariant {
+  id           String   @id @default(uuid())
+  tenantId     String
+  productId    String
+  name         String   @default("")
+  sku          String?
+  barcode      String?
+  attributes   Json     @default("{}")
+  costPrice    Decimal  @default(0) @db.Decimal(12, 2)
+  sellingPrice Decimal  @default(0) @db.Decimal(12, 2)
+  reorderLevel Int      @default(0)
+  isActive     Boolean  @default(true)
+  colorwayId   String?
+  createdAt    DateTime @default(now()) @db.Timestamptz
+  updatedAt    DateTime @default(now()) @db.Timestamptz
+
+  product   Product         @relation(fields: [productId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  pairs     Pair[]
+  movements StockMovement[]
+
+  @@unique([id, tenantId], map: "product_variant_id_tenant_key")
+  @@index([productId], map: "product_variant_product_idx")
+  @@map("product_variant")
+}
+
+model StockMovement {
+  id            String            @id @default(uuid())
+  tenantId      String
+  variantId     String
+  locationId    String
+  quantity      Int
+  type          StockMovementType
+  unitCost      Decimal?          @db.Decimal(12, 2)
+  referenceType String?
+  referenceId   String?
+  note          String?
+  userId        String?
+  createdAt     DateTime          @default(now()) @db.Timestamptz
+
+  variant  ProductVariant @relation(fields: [variantId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  location Location       @relation(fields: [locationId, tenantId], references: [id, tenantId])
+
+  @@index([tenantId, variantId, locationId], map: "stock_movement_variant_location_idx")
+  @@map("stock_movement")
 }
