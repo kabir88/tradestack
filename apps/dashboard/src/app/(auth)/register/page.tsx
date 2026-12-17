@@ -169,7 +169,7 @@ export default function RegisterPage() {
           {step === 1 && (
             <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}>
               <h2 className="text-xl font-semibold text-white mb-1 text-center">Create your account</h2>
-              <p className="text-sm text-white/40 mb-7 text-center">Set up your wholesale business</p>
+              <p className="text-sm text-white/40 mb-7 text-center">Set up your business</p>
 
               <form onSubmit={goNext} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
