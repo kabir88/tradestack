@@ -10,12 +10,14 @@ import {
   IconChartBar,
   IconSettings,
   IconSparkles,
+  IconCashRegister,
 } from '@tabler/icons-react';
 import { getUser } from '@/lib/auth';
 import { PERM, hasPermission } from '@tradestack/types';
 import type { Permission } from '@tradestack/types';
 
 const NAV: Array<{ href: string; label: string; icon: React.ElementType; perm: Permission | null; mobile?: false }> = [
+  { href: '/sell',      label: 'Sell',      icon: IconCashRegister, perm: PERM.ORDERS_CONFIRM },
   { href: '/products',  label: 'Products',  icon: IconPackages, perm: PERM.INVENTORY_READ },
   { href: '/inventory', label: 'Inventory', icon: IconBox,      perm: PERM.INVENTORY_READ },
   { href: '/assistant', label: 'Assistant', icon: IconSparkles, perm: PERM.INVENTORY_READ, mobile: false },

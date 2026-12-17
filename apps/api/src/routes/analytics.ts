@@ -73,7 +73,7 @@ router.get('/summary', async (req: Request, res: Response, next: NextFunction) =
       .from('order')
       .select('totalAmount, paidAt')
       .eq('tenantId', tenantId)
-      .eq('status', 'PAID')
+      .eq('paymentStatus', 'PAID')
       .gte('paidAt', `${from}T00:00:00.000Z`)
       .lte('paidAt', `${to}T23:59:59.999Z`);
 

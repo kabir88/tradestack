@@ -1,6 +1,7 @@
 import { Router, type IRouter } from 'express';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
+import { saleService } from '../services/sale.service';
 import { supabase } from '../lib/supabase';
 import { verifyWebhookSignature } from '../lib/paystack';
 import { whatsappService } from '../services/whatsapp.service';
@@ -42,23 +43,31 @@ router.post(
           .maybeSingle();
 
         if (order && (order as Record<string, unknown>)['status'] !== 'PAID') {
-          const o = order as { id: string; tenantId: string; buyerId: string; totalAmount: number; status: string };
+          const o = order as { id: string; tenantId: string; buyerId: string | null; totalAmount: number; status: string };
 
-          await supabase
-            .from('order')
-            .update({
-              status: 'PAID',
-              amountPaid: amount / 100,
+          // Records the payment, marks the order paid and its reserved units sold. A retried
+          // webhook for the same reference is ignored by the database.
+          let recorded;
+          try {
+            recorded = await saleService.addPayment(o.tenantId, null, o.id, {
+              amount: amount / 100,
+              method: 'PAYSTACK',
+              reference,
               paidAt: paid_at,
-              updatedAt: new Date().toISOString(),
-            })
-            .eq('id', o.id);
+            });
+          } catch (e) {
+            // e.g. more than is owed. Acknowledge so Paystack stops retrying; the charge stays in Paystack.
+            console.error('[paystack] could not record payment', { orderId: o.id, reference, error: (e as Error).message });
+            res.json({ received: true });
+            return;
+          }
+          if (recorded.duplicate) { res.json({ received: true }); return; }
 
           // Notify buyer on WhatsApp
           const { data: buyer } = await supabase
             .from('buyer')
             .select('name, whatsappNumber')
-            .eq('id', o.buyerId)
+            .eq('id', o.buyerId ?? '')
             .maybeSingle();
 
           if (buyer) {
