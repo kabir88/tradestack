@@ -124,7 +124,7 @@ export default function RegisterPage() {
       });
       setToken(data.token);
       setUser({ ...data.user, productSchema: schema });
-      router.push('/inventory');
+      router.push('/products');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Registration failed. Please try again.');
     } finally {

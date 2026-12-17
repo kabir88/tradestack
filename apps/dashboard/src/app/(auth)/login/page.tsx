@@ -28,7 +28,7 @@ export default function LoginPage() {
       const data = await api.post<LoginResponse>('/auth/login', { email, password });
       setToken(data.token);
       setUser(data.user);
-      router.push('/inventory');
+      router.push('/products');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Login failed');
     } finally {

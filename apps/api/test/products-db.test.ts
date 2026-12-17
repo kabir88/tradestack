@@ -162,3 +162,41 @@ describe('product_create and stock_record', () => {
     )).toContain('stock_movement_direction');
   });
 });
+
+describe('variant_legacy_colorway', () => {
+  it('gives a one-off variant a hidden catalogue entry once, so its units work with the existing screens', async () => {
+    const productId = (await one<{ id: string }>(`SELECT product_create('t-gadgets', 'u-1', $1::jsonb) AS id`, [JSON.stringify({
+      name: 'Galaxy S24', trackingMode: 'SERIALIZED', variants: [{ name: '' }, { name: '256GB' }],
+    })])).id;
+    const variants = await pg.query<{ id: string; name: string }>(
+      `SELECT id, name FROM product_variant WHERE "productId" = $1 ORDER BY name`, [productId]);
+    const [plain, big] = variants.rows;
+
+    const c1 = (await one<{ id: string }>(`SELECT variant_legacy_colorway('t-gadgets', $1) AS id`, [plain!.id])).id;
+    const again = (await one<{ id: string }>(`SELECT variant_legacy_colorway('t-gadgets', $1) AS id`, [plain!.id])).id;
+    expect(again).toBe(c1);
+    const c2 = (await one<{ id: string }>(`SELECT variant_legacy_colorway('t-gadgets', $1) AS id`, [big!.id])).id;
+
+    const names = await pg.query<{ colorway: string; model: string }>(`
+      SELECT c.name AS colorway, m.name AS model FROM colorway c JOIN model m ON m.id = c."modelId"
+       WHERE c.id IN ($1, $2) ORDER BY c.name`, [c1, c2]);
+    expect(names.rows).toEqual([
+      { colorway: 'Galaxy S24', model: 'Galaxy S24' },
+      { colorway: 'Galaxy S24 256GB', model: 'Galaxy S24' },
+    ]);
+
+    // A unit saved with the variant keeps it (the trigger doesn't relink it).
+    await pg.query(`
+      INSERT INTO pair (id, "tenantId", "colorwayId", "variantId", "sourceId", "internalRef", "sizeUs",
+                        "conditionGrade", "conditionScore", "costPrice", "askingPrice", "updatedAt")
+      VALUES ('g-2', 't-gadgets', $1, $2, 's-2', 'GAL-10-001', 1, 'New Sealed', 100, 500000, 650000, now())`, [c2, big!.id]);
+    const unit = await one<{ variantId: string }>(`SELECT "variantId" FROM pair WHERE id = 'g-2'`);
+    expect(unit.variantId).toBe(big!.id);
+  });
+
+  it('refuses quantity products and other businesses', async () => {
+    const cable = (await one<{ id: string }>(`SELECT id FROM product_variant WHERE sku = 'USBC-1M'`)).id;
+    expect(await errorOf(`SELECT variant_legacy_colorway('t-gadgets', $1)`, [cable])).toContain('one-off products');
+    expect(await errorOf(`SELECT variant_legacy_colorway('t-shoes', $1)`, [cable])).toContain('Variant not found');
+  });
+});

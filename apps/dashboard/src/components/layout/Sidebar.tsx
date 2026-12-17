@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   IconBox,
+  IconPackages,
   IconReceipt,
   IconUsers,
   IconChartBar,
@@ -14,9 +15,10 @@ import { getUser } from '@/lib/auth';
 import { PERM, hasPermission } from '@tradestack/types';
 import type { Permission } from '@tradestack/types';
 
-const NAV: Array<{ href: string; label: string; icon: React.ElementType; perm: Permission | null }> = [
+const NAV: Array<{ href: string; label: string; icon: React.ElementType; perm: Permission | null; mobile?: false }> = [
+  { href: '/products',  label: 'Products',  icon: IconPackages, perm: PERM.INVENTORY_READ },
   { href: '/inventory', label: 'Inventory', icon: IconBox,      perm: PERM.INVENTORY_READ },
-  { href: '/assistant', label: 'Assistant', icon: IconSparkles, perm: PERM.INVENTORY_READ },
+  { href: '/assistant', label: 'Assistant', icon: IconSparkles, perm: PERM.INVENTORY_READ, mobile: false },
   { href: '/orders',    label: 'Orders',    icon: IconReceipt,  perm: PERM.ORDERS_READ },
   { href: '/buyers',    label: 'Customers', icon: IconUsers,    perm: PERM.BUYERS_READ },
   { href: '/analytics', label: 'Analytics', icon: IconChartBar, perm: PERM.ANALYTICS_READ },
@@ -91,7 +93,7 @@ export function Sidebar() {
 
       {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 flex items-center justify-around h-16">
-        {visibleNav.map(({ href, label, icon: Icon }) => {
+        {visibleNav.filter((n) => n.mobile !== false).map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link

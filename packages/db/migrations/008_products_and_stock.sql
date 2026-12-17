@@ -220,6 +220,63 @@ BEGIN
   RETURN v_variant_id;
 END $$;
 
+-- Units of products created in the app still need a catalogue colorway, because photos,
+-- certificates, the inventory list and orders read pairs through colorway → model → brand.
+-- This gives a SERIALIZED variant its own hidden catalogue entry (once) and returns it.
+CREATE OR REPLACE FUNCTION "variant_legacy_colorway"(p_tenant_id TEXT, p_variant_id TEXT) RETURNS TEXT
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v RECORD;
+  v_brand_id TEXT;
+  v_model_id TEXT;
+  v_colorway_id TEXT;
+  v_slug TEXT := 'custom-' || left(p_tenant_id, 8);
+BEGIN
+  SELECT pv."id", pv."name", pv."colorwayId", p."name" AS product_name, p."trackingMode"
+    INTO v
+    FROM "product_variant" pv JOIN "product" p ON p."id" = pv."productId"
+   WHERE pv."id" = p_variant_id AND pv."tenantId" = p_tenant_id
+   FOR UPDATE OF pv;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Variant not found' USING ERRCODE = 'P0002';
+  END IF;
+  IF v."trackingMode" <> 'SERIALIZED' THEN
+    RAISE EXCEPTION 'Units are only added to one-off products' USING ERRCODE = '22023';
+  END IF;
+  IF v."colorwayId" IS NOT NULL THEN
+    RETURN v."colorwayId";
+  END IF;
+
+  SELECT "id" INTO v_brand_id FROM "brand" WHERE "slug" = v_slug;
+  IF v_brand_id IS NULL THEN
+    -- Brand names are unique too; two businesses with the same name get the slug appended.
+    INSERT INTO "brand" ("id", "name", "slug")
+    SELECT gen_random_uuid()::text,
+           CASE WHEN EXISTS (SELECT 1 FROM "brand" WHERE "name" = n) THEN n || ' ' || v_slug ELSE n END,
+           v_slug
+      FROM (SELECT 'Custom (' || "name" || ')' AS n FROM "tenant" WHERE "id" = p_tenant_id) t
+    ON CONFLICT DO NOTHING;
+    SELECT "id" INTO v_brand_id FROM "brand" WHERE "slug" = v_slug;
+  END IF;
+
+  INSERT INTO "model" ("id", "brandId", "name", "silhouette", "skuBase")
+  VALUES (gen_random_uuid()::text, v_brand_id, v.product_name, 'Custom', 'CUSTOM')
+  ON CONFLICT ("brandId", "name") DO NOTHING;
+  SELECT "id" INTO v_model_id FROM "model" WHERE "brandId" = v_brand_id AND "name" = v.product_name;
+
+  INSERT INTO "colorway" ("id", "modelId", "name", "officialSku", "releaseYear")
+  VALUES (
+    gen_random_uuid()::text, v_model_id,
+    CASE WHEN btrim(v."name") IN ('', 'Standard') THEN v.product_name ELSE v.product_name || ' ' || v."name" END,
+    'variant-' || v."id",
+    to_char(now(), 'YYYY')
+  )
+  RETURNING "id" INTO v_colorway_id;
+
+  UPDATE "product_variant" SET "colorwayId" = v_colorway_id, "updatedAt" = now() WHERE "id" = v."id";
+  RETURN v_colorway_id;
+END $$;
+
 -- New pairs are linked to their variant and the default location as they are saved.
 CREATE OR REPLACE FUNCTION "pair_link_variant"() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -452,6 +509,7 @@ REVOKE ALL ON FUNCTION "product_create"(TEXT, TEXT, JSONB) FROM PUBLIC;
 REVOKE ALL ON FUNCTION "stock_record"(TEXT, TEXT, TEXT, TEXT, INTEGER, "StockMovementType", TEXT, NUMERIC, TEXT, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION "tradestack_default_location"(TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION "tradestack_variant_for_colorway"(TEXT, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION "variant_legacy_colorway"(TEXT, TEXT) FROM PUBLIC;
 DO $$
 DECLARE r TEXT;
 BEGIN
@@ -461,12 +519,14 @@ BEGIN
       EXECUTE format('REVOKE ALL ON FUNCTION "stock_record"(TEXT, TEXT, TEXT, TEXT, INTEGER, "StockMovementType", TEXT, NUMERIC, TEXT, TEXT) FROM %I', r);
       EXECUTE format('REVOKE ALL ON FUNCTION "tradestack_default_location"(TEXT) FROM %I', r);
       EXECUTE format('REVOKE ALL ON FUNCTION "tradestack_variant_for_colorway"(TEXT, TEXT) FROM %I', r);
+      EXECUTE format('REVOKE ALL ON FUNCTION "variant_legacy_colorway"(TEXT, TEXT) FROM %I', r);
       EXECUTE format('REVOKE ALL ON "variant_stock", "product_summary" FROM %I', r);
       EXECUTE format('REVOKE ALL ON "location", "product", "product_variant", "stock_movement" FROM %I', r);
     END IF;
   END LOOP;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
     GRANT EXECUTE ON FUNCTION "product_create"(TEXT, TEXT, JSONB) TO service_role;
+    GRANT EXECUTE ON FUNCTION "variant_legacy_colorway"(TEXT, TEXT) TO service_role;
     GRANT EXECUTE ON FUNCTION "stock_record"(TEXT, TEXT, TEXT, TEXT, INTEGER, "StockMovementType", TEXT, NUMERIC, TEXT, TEXT) TO service_role;
     GRANT SELECT ON "variant_stock", "product_summary" TO service_role;
     GRANT SELECT, INSERT, UPDATE, DELETE ON "location", "product", "product_variant" TO service_role;
