@@ -33,7 +33,7 @@ export default function BuyersPage() {
 
   useEffect(() => {
     if (!canView) {
-      router.replace('/inventory');
+      router.replace('/products');
     }
   }, [canView, router]);
 

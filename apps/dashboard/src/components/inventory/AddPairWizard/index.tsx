@@ -15,12 +15,19 @@ function today() {
   return new Date().toISOString().split('T')[0]!;
 }
 
-export function AddPairWizard() {
+/** When set, the unit is added to this product variant (from the Products page) and step 1 is skipped. */
+export interface WizardVariant {
+  id: string;
+  label: string;
+  productId: string;
+}
+
+export function AddPairWizard({ variant }: { variant?: WizardVariant } = {}) {
   const router = useRouter();
   const schema = useSchema();
   const isSneakerMode = schema.variant_name === 'Colorway';
 
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(variant ? 1 : 0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [createdPairId, setCreatedPairId] = useState<string | null>(null);
@@ -52,7 +59,7 @@ export function AddPairWizard() {
     acquiredAt: today(), costPrice: '', askingPrice: '',
   });
 
-  const STEPS = [schema.item_name, 'Condition', 'Photos'];
+  const STEPS = [variant ? 'Product' : schema.item_name, 'Condition', 'Photos'];
 
   function canAdvance() {
     if (step === 0) {
@@ -80,7 +87,10 @@ export function AddPairWizard() {
         askingPrice: parseFloat(step2.askingPrice),
       };
 
-      if (isSneakerMode) {
+      if (variant) {
+        payload.variantId = variant.id;
+        payload.sizeUs = 1;
+      } else if (isSneakerMode) {
         payload.colorwayId = step1.colorwayId;
       } else {
         payload.variantName = step1.variantName.trim();
@@ -141,6 +151,12 @@ export function AddPairWizard() {
       </div>
 
       {/* Step content */}
+      {variant && (
+        <div className="mb-4 rounded-lg bg-gray-50 border border-gray-200 px-4 py-3 text-sm">
+          <span className="text-gray-500">Adding a unit of </span>
+          <span className="font-medium text-gray-900">{variant.label}</span>
+        </div>
+      )}
       <div className="bg-white rounded-xl border border-gray-200 p-6 mb-5">
         {step === 0 && <Step1Item data={step1} onChange={setStep1} />}
         {step === 1 && <Step2Condition data={step2} onChange={setStep2} />}
@@ -168,10 +184,14 @@ export function AddPairWizard() {
           <>
             <button
               type="button"
-              onClick={() => (step === 0 ? router.push('/inventory') : setStep((s) => s - 1))}
+              onClick={() => {
+                if (variant && step === 1) router.push(`/products/${variant.productId}`);
+                else if (step === 0) router.push('/inventory');
+                else setStep((s) => s - 1);
+              }}
               className="px-4 py-2.5 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
             >
-              {step === 0 ? 'Cancel' : 'Back'}
+              {step === 0 || (variant && step === 1) ? 'Cancel' : 'Back'}
             </button>
             <button
               type="button"
@@ -183,13 +203,24 @@ export function AddPairWizard() {
             </button>
           </>
         ) : (
-          <button
-            type="button"
-            onClick={() => router.push(`/inventory/${createdPairId ?? ''}`)}
-            className="ml-auto px-5 py-2.5 text-sm font-medium bg-[#D97706] hover:bg-[#B45309] text-white rounded-md transition-colors"
-          >
-            View {schema.item_name.toLowerCase()} →
-          </button>
+          <div className="ml-auto flex gap-3">
+            {variant && (
+              <button
+                type="button"
+                onClick={() => router.push(`/products/${variant.productId}`)}
+                className="px-4 py-2.5 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Back to product
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => router.push(`/inventory/${createdPairId ?? ''}`)}
+              className="px-5 py-2.5 text-sm font-medium bg-[#D97706] hover:bg-[#B45309] text-white rounded-md transition-colors"
+            >
+              View {variant ? 'unit' : schema.item_name.toLowerCase()} →
+            </button>
+          </div>
         )}
       </div>
     </div>

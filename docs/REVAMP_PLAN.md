@@ -1,6 +1,6 @@
 # TradeStack revamp plan: from sneaker tool to global inventory and sales platform
 
-Status: **draft for approval**. Nothing below has been built yet. Phase 0 starts once this plan is approved.
+Status: **approved 9 Dec 2026.** Phase 0 shipped 9 Dec; Phase 1 built 17 Dec (see below).
 
 ## Goal
 
@@ -89,12 +89,16 @@ Each phase is shipped as a PR, merged to `master`, then pulled and checked in Re
 5. Rename user-facing words: Pairs → Products / Items, Buyers → Customers, Colorways → Variants, Sources → Suppliers. Use the product schema labels where they exist.
 6. Fix the plan usage counter, and fix or remove the empty `packages/ui` exports.
 
-### Phase 1: products, variants and the stock ledger
-1. Migration that adds `location`, `product`, `product_variant`, `serialized_item` and `stock_movement`, the `stock_on_hand` view, and RLS policies on every new table.
-2. Data migration: each existing `pair` becomes a SERIALIZED product + variant + serialized item + an `OPENING` stock movement. Cost, price, condition, source, photos and certificates are kept. Each row is checked against the original count.
-3. API: `/v1/products`, `/v1/variants`, `/v1/stock` (adjust, transfer, history), `/v1/locations`. The `/v1/inventory/pairs` routes stay as a thin compatibility layer until the portal is moved over, then they are removed.
-4. Dashboard: a Products list (search, category / status / low-stock filters, stock on hand, stock value), an Add Product flow (tracking mode → details → variants generator → pricing → opening stock → photos), and a product page with variants, stock per location, movement history and Adjust stock.
-5. Portal: browse products and variants, with quantity in the cart.
+### Phase 1: products, variants and the stock ledger — built (migration 008)
+What shipped, and how it differs from the first draft:
+
+- **Tables:** `location`, `product`, `product_variant`, `stock_movement`, plus the `variant_stock` and `product_summary` views. Every table is scoped by business with composite foreign keys, so a row can't point at another business's data, and row-level security is on.
+- **One-off units stay in `pair` for now.** Photos, certificates, orders, sales and the `create_portal_order` function all point at `pair`, so instead of a new `serialized_item` table each pair is linked to a `product_variant` and a `location`. Existing pairs were backfilled (catalogue model → product, colorway → variant); a trigger links pairs added later. Units of products made on the new Products page get a hidden catalogue entry (`variant_legacy_colorway`) so those screens keep working. The `pair` table is renamed and the catalogue link dropped in Phase 2, when orders are rebuilt.
+- **Stock:** counted products use the append-only `stock_movement` ledger (no edits; corrections are adjustments; stock can't go below zero). One-off products count their unsold units. Both appear in `variant_stock`.
+- **Writes that must happen together** run as database functions (`product_create`, `stock_record`) that only the API's service role can call.
+- **API:** `/v1/products`, `/v1/stock/movements`, `/v1/locations`; `/v1/inventory/pairs` also accepts a `variantId` to add a unit to a one-off product.
+- **Dashboard:** Products list (search, category, type, low stock, archived), Add product (count or one-by-one, options → variants generator, opening stock), product page (variants, change stock, add unit, units list, stock history). Products is the new home page.
+- **Moved to Phase 2:** selling counted products in the buyer portal, since that runs through the order function being rebuilt there.
 
 ### Phase 2: selling
 1. `sale_order` / `sale_line` / `payment` replace the one-unit-per-line `order` / `order_item` / `sale`. Existing orders are migrated.

@@ -62,11 +62,11 @@ router.post(
         return;
       }
 
-      // Require either colorwayId (sneaker mode) or variantName (generic mode)
-      if (!body['colorwayId'] && !body['variantName']) {
+      // A product variant (Products page), a catalogue colorway (sneaker mode) or a name (generic mode)
+      if (!body['colorwayId'] && !body['variantName'] && !body['variantId']) {
         res.status(422).json({
           success: false,
-          error: 'Either colorwayId or variantName is required',
+          error: 'Either variantId, colorwayId or variantName is required',
           code: 'VALIDATION_ERROR',
         });
         return;
@@ -85,6 +85,7 @@ router.post(
       const pair = await pairService.create(req.tenant.id, req.user.id, {
         colorwayId:     body['colorwayId'] !== undefined ? String(body['colorwayId']) : undefined,
         variantName:    body['variantName'] !== undefined ? String(body['variantName']) : undefined,
+        variantId:      body['variantId'] !== undefined ? String(body['variantId']) : undefined,
         sourceId:       String(body['sourceId']),
         sizeUs:         body['sizeUs'] !== undefined ? Number(body['sizeUs']) : 1,
         sizeUk:         body['sizeUk'] !== undefined ? Number(body['sizeUk']) : undefined,

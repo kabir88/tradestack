@@ -68,7 +68,7 @@ export default function InvitePage() {
       });
       setToken(result.token);
       setUser(result.user);
-      router.push('/inventory');
+      router.push('/products');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.');
       setSubmitting(false);

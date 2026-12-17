@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import type { PairStatus } from '../types/tradestack.types';
 import { generateInternalRef } from '../lib/internal-ref';
 import type { AppError } from '../middleware/error';
+import { mapDbError } from './product.service';
 
 function appError(message: string, statusCode: number, code: string): AppError {
   const err = new Error(message) as AppError;
@@ -300,7 +301,7 @@ export const pairService = {
   },
 
   async create(tenantId: string, userId: string, data: {
-    colorwayId?: string; variantName?: string;
+    colorwayId?: string; variantName?: string; variantId?: string;
     sourceId: string; sizeUs: number; sizeUk?: number; sizeEu?: number;
     conditionGrade: string; conditionScore: number; boxIncluded?: boolean; extraLaces?: boolean;
     conditionNotes?: string; costPrice: number; askingPrice: number; acquiredAt?: string;
@@ -309,7 +310,17 @@ export const pairService = {
     if (!source) throw appError('Source not found', 404, 'NOT_FOUND');
 
     let resolvedColorwayId: string;
-    if (data.colorwayId) {
+    let variantId: string | null = null;
+    if (data.variantId) {
+      // A unit of a one-off product made on the Products page.
+      const { data: colorwayId, error: cwErr } = await supabase.rpc('variant_legacy_colorway', {
+        p_tenant_id: tenantId,
+        p_variant_id: data.variantId,
+      });
+      if (cwErr || !colorwayId) throw mapDbError(cwErr ?? {}, 'Failed to add unit');
+      resolvedColorwayId = colorwayId as string;
+      variantId = data.variantId;
+    } else if (data.colorwayId) {
       const { data: colorway } = await supabase.from('colorway').select('id').eq('id', data.colorwayId).maybeSingle();
       if (!colorway) throw appError('Colorway not found', 404, 'NOT_FOUND');
       resolvedColorwayId = data.colorwayId;
@@ -324,7 +335,7 @@ export const pairService = {
     const { data: created, error } = await supabase
       .from('pair')
       .insert({
-        tenantId, colorwayId: resolvedColorwayId, sourceId: data.sourceId, internalRef,
+        tenantId, colorwayId: resolvedColorwayId, variantId, sourceId: data.sourceId, internalRef,
         sizeUs: data.sizeUs, sizeUk: data.sizeUk ?? null, sizeEu: data.sizeEu ?? null,
         conditionGrade: data.conditionGrade, conditionScore: data.conditionScore,
         boxIncluded: data.boxIncluded ?? true, extraLaces: data.extraLaces ?? true,
